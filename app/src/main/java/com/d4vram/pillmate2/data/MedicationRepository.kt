@@ -2,6 +2,8 @@ package com.d4vram.pillmate2.data
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.d4vram.pillmate2.data.demo.DEMO_PREFIX
+import com.d4vram.pillmate2.data.demo.DemoSet
 import com.d4vram.pillmate2.data.local.HistoryDao
 import com.d4vram.pillmate2.data.local.HistoryEntryEntity
 import com.d4vram.pillmate2.data.local.MedicationDao
@@ -136,20 +138,6 @@ class MedicationRepository(
     val stats: StateFlow<Stats> = combine(historyEntries, medicationsFlow) { history, medications ->
         calculateStats(history.withoutArchived(medications), medications.filterNot { it.archived })
     }.stateIn(scope, SharingStarted.Eagerly, Stats(0, 0, 0))
-
-    init {
-        scope.launch {
-            if (medicationDao.countMedications() == 0) {
-                val sampleMedications = getSampleMedications()
-                    .mapIndexed { index, medication -> medication.copy(sortOrder = index) }
-                    .map { it.toEntity() }
-                val sampleHistory = getSampleHistory().map { it.toEntity() }
-
-                medicationDao.upsertMedications(sampleMedications)
-                historyDao.insertAll(sampleHistory)
-            }
-        }
-    }
 
     data class Stats(
         val takenToday: Int = 0,
@@ -296,6 +284,16 @@ class MedicationRepository(
             }
             medicationDao.upsertMedications(reordered)
         }
+    }
+
+    internal suspend fun seedDemoInternal(set: DemoSet) = database.withTransaction {
+        medicationDao.upsertMedications(set.medications)
+        historyDao.insertAll(set.history)
+    }
+
+    internal suspend fun clearDemoDataInternal() = database.withTransaction {
+        historyDao.deleteByMedicationIdPrefix(DEMO_PREFIX)
+        medicationDao.deleteByIdPrefix(DEMO_PREFIX)
     }
 
     fun clearAllData() {
@@ -540,25 +538,6 @@ class MedicationRepository(
         }
     }
 
-    private fun formatDate(dateTime: LocalDateTime): String {
-        val today = LocalDateTime.now()
-        val yesterday = today.minusDays(1)
-
-        return when {
-            dateTime.toLocalDate() == today.toLocalDate() -> "Hoy"
-            dateTime.toLocalDate() == yesterday.toLocalDate() -> "Ayer"
-            else -> {
-                val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                dateTime.format(formatter)
-            }
-        }
-    }
-
-    private fun formatTime(dateTime: LocalDateTime): String {
-        val formatter = DateTimeFormatter.ofPattern("HH:mm")
-        return dateTime.format(formatter)
-    }
-
     private fun List<String>.toScheduleDaysString(): String =
         joinToString(separator = ",") { it.trim().uppercase() }
 
@@ -619,41 +598,22 @@ class MedicationRepository(
         dose = dose,
         audioNoteUri = audioNoteUri
     )
+}
 
-    private fun getSampleMedications(): List<Medication> {
-        val now = System.currentTimeMillis()
-        val dayInMillis = 24 * 60 * 60 * 1000L
-
-        return listOf(
-            Medication(id = "1", name = "Omeprazol", dose = "20mg", type = "Cápsula", color = Color(0xFF8B5CF6), emoji = "💊", takenToday = 2.0, dailyGoal = 1, lastTaken = "08:15", sortOrder = 0, scheduleTime = "08:00", scheduleDays = listOf("L", "M", "X", "J", "V"), createdAt = now - (30 * dayInMillis)),
-            Medication(id = "2", name = "Aspirina", dose = "100mg", type = "Pastilla", color = Color(0xFFF59E0B), emoji = "💊", takenToday = 0.0, dailyGoal = 2, lastTaken = "Ayer 19:30", sortOrder = 1, scheduleTime = "19:00", scheduleDays = listOf("L", "M", "X", "J", "V"), createdAt = now - (25 * dayInMillis)),
-            Medication(id = "3", name = "Vitamina D", dose = "1000 IU", type = "Gota", color = Color(0xFF10B981), emoji = "💧", takenToday = 1.0, dailyGoal = 1, lastTaken = "12:45", sortOrder = 2, scheduleTime = "12:30", scheduleDays = listOf("L", "M", "X", "J", "V", "S"), createdAt = now - (20 * dayInMillis)),
-            Medication(id = "4", name = "Melatonina", dose = "3mg", type = "Pastilla", color = Color(0xFF6366F1), emoji = "🌙", takenToday = 0.0, dailyGoal = 1, lastTaken = "Ayer 21:00", sortOrder = 3, scheduleTime = "22:00", scheduleDays = listOf("L", "M", "X", "J", "V", "S", "D"), createdAt = now - (15 * dayInMillis)),
-            Medication(id = "5", name = "Ibuprofeno", dose = "400mg", type = "Pastilla", color = Color(0xFFEF4444), emoji = "💊", takenToday = 0.0, dailyGoal = 1, lastTaken = "Hace 3 días", sortOrder = 4, scheduleTime = null, scheduleDays = emptyList(), createdAt = now - (10 * dayInMillis))
-        )
-    }
-
-    private fun getSampleHistory(): List<HistoryEntry> {
-        val now = LocalDateTime.now()
-        return listOf(
-            HistoryEntry(id = "h1", medicationId = "3", medicationName = "Vitamina D", time = "12:45", date = "Hoy", color = Color(0xFF10B981), emoji = "💧", notes = "Tomado con el almuerzo", timestamp = now.minusHours(2), dose = "1000 IU"),
-            HistoryEntry(id = "h2", medicationId = "1", medicationName = "Omeprazol", time = "08:15", date = "Hoy", color = Color(0xFF8B5CF6), emoji = "💊", timestamp = now.minusHours(6), dose = "20mg"),
-            HistoryEntry(id = "h3", medicationId = "4", medicationName = "Melatonina", time = "21:00", date = "Ayer", color = Color(0xFF6366F1), emoji = "🌙", notes = "Antes de dormir", timestamp = now.minusDays(1).minusHours(3), dose = "3mg"),
-            HistoryEntry(id = "h4", medicationId = "2", medicationName = "Aspirina", time = "19:30", date = "Ayer", color = Color(0xFFF59E0B), emoji = "💊", timestamp = now.minusDays(1).minusHours(5), dose = "100mg"),
-            HistoryEntry(id = "h5", medicationId = "3", medicationName = "Vitamina D", time = "12:30", date = "Ayer", color = Color(0xFF10B981), emoji = "💧", timestamp = now.minusDays(1).minusHours(12), dose = "1000 IU"),
-            HistoryEntry(id = "h6", medicationId = "1", medicationName = "Omeprazol", time = "08:00", date = "Ayer", color = Color(0xFF8B5CF6), emoji = "💊", timestamp = now.minusDays(1).minusHours(16), dose = "20mg"),
-            HistoryEntry(id = "h7", medicationId = "5", medicationName = "Ibuprofeno", time = "22:15", date = "02/03/2025", color = Color(0xFFEF4444), emoji = "💊", timestamp = now.minusDays(2).minusHours(2), dose = "400mg"),
-            HistoryEntry(id = "h8", medicationId = "2", medicationName = "Aspirina", time = "18:00", date = "02/03/2025", color = Color(0xFFF59E0B), emoji = "💊", timestamp = now.minusDays(2).minusHours(6), dose = "100mg"),
-            HistoryEntry(id = "h9", medicationId = "3", medicationName = "Vitamina D", time = "13:15", date = "01/03/2025", color = Color(0xFF10B981), emoji = "💧", notes = "Con la comida principal", timestamp = now.minusDays(3).minusHours(1), dose = "1000 IU"),
-            HistoryEntry(id = "h10", medicationId = "1", medicationName = "Omeprazol", time = "09:00", date = "01/03/2025", color = Color(0xFF8B5CF6), emoji = "💊", timestamp = now.minusDays(3).minusHours(7), dose = "20mg"),
-            HistoryEntry(id = "h11", medicationId = "4", medicationName = "Melatonina", time = "21:30", date = "28/02/2025", color = Color(0xFF6366F1), emoji = "🌙", timestamp = now.minusDays(6).minusHours(3), dose = "3mg"),
-            HistoryEntry(id = "h12", medicationId = "2", medicationName = "Aspirina", time = "17:45", date = "27/02/2025", color = Color(0xFFF59E0B), emoji = "💊", notes = "Por dolor de cabeza", timestamp = now.minusDays(7).minusHours(5), dose = "100mg"),
-            HistoryEntry(id = "h13", medicationId = "3", medicationName = "Vitamina D", time = "12:00", date = "26/02/2025", color = Color(0xFF10B981), emoji = "💧", timestamp = now.minusDays(8).minusHours(0), dose = "1000 IU"),
-            HistoryEntry(id = "h14", medicationId = "1", medicationName = "Omeprazol", time = "08:30", date = "25/02/2025", color = Color(0xFF8B5CF6), emoji = "💊", timestamp = now.minusDays(9).minusHours(6), dose = "20mg"),
-            HistoryEntry(id = "h15", medicationId = "5", medicationName = "Ibuprofeno", time = "20:00", date = "20/02/2025", color = Color(0xFFEF4444), emoji = "💊", notes = "Dosis de la noche", timestamp = now.minusDays(14).minusHours(4), dose = "400mg"),
-            HistoryEntry(id = "h16", medicationId = "2", medicationName = "Aspirina", time = "16:30", date = "15/02/2025", color = Color(0xFFF59E0B), emoji = "💊", timestamp = now.minusDays(19).minusHours(2), dose = "100mg"),
-            HistoryEntry(id = "h17", medicationId = "3", medicationName = "Vitamina D", time = "11:45", date = "10/02/2025", color = Color(0xFF10B981), emoji = "💧", notes = "", timestamp = now.minusDays(24).minusHours(1), dose = "1000 IU"),
-            HistoryEntry(id = "h18", medicationId = "1", medicationName = "Omeprazol", time = "07:15", date = "05/02/2025", color = Color(0xFF8B5CF6), emoji = "💊", notes = "En ayunas como siempre", timestamp = now.minusDays(29).minusHours(9), dose = "20mg")
-        )
+internal fun formatDate(dateTime: LocalDateTime, now: LocalDateTime = LocalDateTime.now()): String {
+    val yesterday = now.minusDays(1)
+    return when {
+        dateTime.toLocalDate() == now.toLocalDate() -> "Hoy"
+        dateTime.toLocalDate() == yesterday.toLocalDate() -> "Ayer"
+        else -> dateTime.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
     }
 }
+
+internal fun formatTime(dateTime: LocalDateTime): String =
+    dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
+
+/** Inserts the simulated demo set (ids prefixed with [DEMO_PREFIX]) in one transaction. */
+suspend fun MedicationRepository.seedDemo(set: DemoSet) = seedDemoInternal(set)
+
+/** Removes only rows whose id starts with [DEMO_PREFIX]; legacy and real rows stay. */
+suspend fun MedicationRepository.clearDemoData() = clearDemoDataInternal()

@@ -39,6 +39,9 @@ interface MedicationDao {
     @Query("DELETE FROM medications WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("DELETE FROM medications WHERE id LIKE :prefix || '%'")
+    suspend fun deleteByIdPrefix(prefix: String)
+
     @Query("DELETE FROM medications")
     suspend fun clear()
 }
