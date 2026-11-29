@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.stockDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -125,5 +126,36 @@ class StockStore(context: Context) {
     /** Removes all stock items; keeps the on/off switch. */
     suspend fun clear() {
         dataStore.edit { prefs -> idsIn(prefs).forEach { removeItem(prefs, it) } }
+    }
+
+    /** Current stock and switch, for the backup ZIP. */
+    suspend fun snapshot(): StockSnapshot {
+        val prefs = dataStore.data.first()
+        val items = idsIn(prefs).mapNotNull { id ->
+            readItem(prefs, id)?.let { id to StockSnapshotItem(it.units, it.threshold) }
+        }.toMap()
+        return StockSnapshot(enabled = prefs[ENABLED] ?: false, items = items)
+    }
+
+    /** Like [snapshot] but never throws: stock is secondary, a backup must not fail because of it. */
+    suspend fun snapshotOrNull(): StockSnapshot? = try {
+        snapshot()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("StockStore", "Stock snapshot failed, exporting without stock", e)
+        null
+    }
+
+    /** Replaces everything in one write. Null or empty leaves no items and the switch off. */
+    suspend fun replaceAll(snapshot: StockSnapshot?) {
+        val now = System.currentTimeMillis()
+        dataStore.edit { prefs ->
+            idsIn(prefs).forEach { removeItem(prefs, it) }
+            prefs[ENABLED] = snapshot?.enabled ?: false
+            snapshot?.items?.forEach { (id, item) ->
+                writeItem(prefs, id, StockItem(units = item.units, threshold = item.threshold, warned = false, setAtMs = now))
+            }
+        }
     }
 }

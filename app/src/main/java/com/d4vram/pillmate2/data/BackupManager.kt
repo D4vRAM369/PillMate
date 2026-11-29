@@ -93,7 +93,10 @@ class BackupManager(
 
         // 📦 Crear backup en formato ZIP (incluye CSV + fotos)
         val zipFile = File(directory, "pillmate_${prefix}_$timestamp.zip")
-        BackupZipManager.createBackupZip(context, medications, history, zipFile)
+        BackupZipManager.createBackupZip(
+            context, medications, history, zipFile,
+            com.d4vram.pillmate2.data.stock.StockStore(context).snapshotOrNull()
+        )
 
         zipFile
     }
