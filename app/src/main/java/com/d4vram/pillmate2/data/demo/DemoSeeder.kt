@@ -24,20 +24,34 @@ suspend fun seedDemoIfNeeded(
     onboarding: OnboardingManager,
     themeManager: ThemeManager
 ) {
-    if (onboarding.isDemoSeeded.first()) return
-    if (database.medicationDao().countMedications() > 0) return
+    val ids = repository.getMedicationsSnapshot().map { it.id }
+    val action = demoSeedAction(onboarding.isDemoSeeded.first(), ids)
+    if (action == SeedAction.Skip) return
 
-    val names = DemoNames(
-        ibuprofen = context.getString(R.string.demo_name_ibuprofen),
-        paracetamol = context.getString(R.string.demo_name_paracetamol),
-        omeprazole = context.getString(R.string.demo_name_omeprazole),
-        loratadine = context.getString(R.string.demo_name_loratadine)
-    )
-    repository.seedDemo(DemoData.build(LocalDateTime.now(), names))
-    themeManager.setQuickTakeMedication(0, "demo-ibu")
-    themeManager.setQuickTakeMedication(1, "demo-par")
+    if (action == SeedAction.Seed) {
+        val names = DemoNames(
+            ibuprofen = context.getString(R.string.demo_name_ibuprofen),
+            paracetamol = context.getString(R.string.demo_name_paracetamol),
+            omeprazole = context.getString(R.string.demo_name_omeprazole),
+            loratadine = context.getString(R.string.demo_name_loratadine)
+        )
+        repository.seedDemo(DemoData.build(LocalDateTime.now(), names))
+    }
+    // FinishOnly: a previous run died after inserting rows; just complete slots and flag.
+    themeManager.setQuickTakeMedication(0, DEMO_IBUPROFEN_ID)
+    themeManager.setQuickTakeMedication(1, DEMO_PARACETAMOL_ID)
     onboarding.markDemoSeeded()
-    QuickTakeWidget().updateAll(context.applicationContext)
+    runCatching { QuickTakeWidget().updateAll(context.applicationContext) }
+}
+
+enum class SeedAction { Skip, Seed, FinishOnly }
+
+/** Decides what the first-run seeding must do, given the flag and the existing medication ids. */
+internal fun demoSeedAction(seeded: Boolean, ids: List<String>): SeedAction = when {
+    seeded -> SeedAction.Skip
+    ids.isEmpty() -> SeedAction.Seed
+    ids.all { isDemoId(it) } -> SeedAction.FinishOnly
+    else -> SeedAction.Skip
 }
 
 /** Removes only the demo rows and empties the quick-take slots that point at them. */
@@ -48,5 +62,5 @@ suspend fun removeDemoData(
 ) {
     repository.clearDemoData()
     themeManager.clearQuickTakeSlotsWithPrefix(DEMO_PREFIX)
-    QuickTakeWidget().updateAll(context.applicationContext)
+    runCatching { QuickTakeWidget().updateAll(context.applicationContext) }
 }

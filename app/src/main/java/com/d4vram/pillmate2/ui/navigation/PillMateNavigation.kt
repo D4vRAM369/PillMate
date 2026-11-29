@@ -95,14 +95,21 @@ fun PillMateNavigation(
         // (otherwise the pager starts with 4 pages and jumps to 5, or the notice is missed).
         var demoChecked by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
-            seedDemoIfNeeded(
-                context = context,
-                repository = repository,
-                database = PillMateDatabase.getInstance(context),
-                onboarding = onboardingManager,
-                themeManager = themeManager
-            )
-            demoChecked = true
+            try {
+                seedDemoIfNeeded(
+                    context = context,
+                    repository = repository,
+                    database = PillMateDatabase.getInstance(context),
+                    onboarding = onboardingManager,
+                    themeManager = themeManager
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("PillMateNavigation", "Demo seeding failed", e)
+            } finally {
+                demoChecked = true
+            }
         }
         if (!demoChecked) return
         val onboardingMedications by repository.medications.collectAsState()

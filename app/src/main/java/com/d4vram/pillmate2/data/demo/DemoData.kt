@@ -12,6 +12,9 @@ const val DEMO_PREFIX = "demo-"
 
 fun isDemoId(id: String): Boolean = id.startsWith(DEMO_PREFIX)
 
+const val DEMO_IBUPROFEN_ID = "demo-ibu"
+const val DEMO_PARACETAMOL_ID = "demo-par"
+
 data class DemoNames(
     val ibuprofen: String,
     val paracetamol: String,
@@ -41,8 +44,8 @@ object DemoData {
 
     fun build(now: LocalDateTime, names: DemoNames): DemoSet {
         val specs = listOf(
-            Spec("demo-ibu", names.ibuprofen, "400mg", "Comprimido", 0xFF6366F1.toInt(), listOf(9, 14, 21)),
-            Spec("demo-par", names.paracetamol, "1g", "Comprimido", 0xFF10B981.toInt(), listOf(8, 13, 20)),
+            Spec(DEMO_IBUPROFEN_ID, names.ibuprofen, "400mg", "Comprimido", 0xFF6366F1.toInt(), listOf(9, 14, 21)),
+            Spec(DEMO_PARACETAMOL_ID, names.paracetamol, "1g", "Comprimido", 0xFF10B981.toInt(), listOf(8, 13, 20)),
             Spec("demo-ome", names.omeprazole, "20mg", "Cápsula", 0xFFF59E0B.toInt(), listOf(8)),
             Spec("demo-lor", names.loratadine, "10mg", "Comprimido", 0xFFEF4444.toInt(), listOf(10))
         )
