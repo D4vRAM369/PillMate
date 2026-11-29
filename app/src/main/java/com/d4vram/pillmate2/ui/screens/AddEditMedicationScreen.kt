@@ -47,6 +47,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import com.d4vram.pillmate2.utils.ImageUtils
 import com.d4vram.pillmate2.notifications.ReminderScheduler
+import com.d4vram.pillmate2.notifications.ReminderTimes
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,7 @@ fun AddEditMedicationScreen(
     var dailyGoal by remember { mutableStateOf("1") }
     var hour by remember { mutableStateOf("08") }
     var minute by remember { mutableStateOf("00") }
+    var reminderTimes by remember { mutableStateOf(listOf<Pair<Int, Int>>()) }
     var selectedDays by remember { mutableStateOf(setOf<String>()) }
     var reminderEnabled by remember { mutableStateOf(false) }
     var existingMedication by remember { mutableStateOf<Medication?>(null) }
@@ -103,6 +105,13 @@ fun AddEditMedicationScreen(
     var originalStock by remember { mutableStateOf<com.d4vram.pillmate2.data.stock.StockItem?>(null) }
     val parsedStockUnits = StockMath.parseStockUnits(stockUnits)
     val parsedStockThreshold = StockMath.parseStockUnits(stockThreshold)
+    // Hora escrita en los campos HH/mm (null si no es válida)
+    val pendingTime: Pair<Int, Int>? = run {
+        val h = hour.trim().toIntOrNull()
+        val m = minute.trim().toIntOrNull()
+        if (h != null && m != null && h in 0..23 && m in 0..59) h to m else null
+    }
+    val needReminderTime = reminderEnabled && reminderTimes.isEmpty() && pendingTime == null
     val stockUnitsInvalid = stockUnits.isNotBlank() && parsedStockUnits == null
     val stockThresholdInvalid = parsedStockThreshold == null
     val stockInvalid = stockEnabled && (stockUnitsInvalid || stockThresholdInvalid)
@@ -146,13 +155,7 @@ fun AddEditMedicationScreen(
                 dailyGoal = it.dailyGoal.toString()
 
                 // Cargar datos de horario si existen
-                it.scheduleTime?.let { time ->
-                    val parts = time.split(":")
-                    if (parts.size == 2) {
-                        hour = parts[0]
-                        minute = parts[1]
-                    }
-                }
+                reminderTimes = ReminderTimes.parse(it.scheduleTime)
                 selectedDays = it.scheduleDays.toSet()
                 reminderEnabled = it.reminderEnabled
 
@@ -189,7 +192,7 @@ fun AddEditMedicationScreen(
             ExtendedFloatingActionButton(
                 onClick = {
                     if (stockInvalid) showStockErrors = true
-                    if (name.isNotBlank() && dose.isNotBlank() && !stockInvalid) {
+                    if (name.isNotBlank() && dose.isNotBlank() && !stockInvalid && !needReminderTime) {
                         // Lo que se guarda no depende del idioma: "Tablet" vuelve a ser "Comprimido".
                         val storedType = MedicationType.toStored(type, existingMedication?.type, context::getString)
                         val baseMedication = existingMedication ?: Medication(
@@ -202,12 +205,10 @@ fun AddEditMedicationScreen(
                             scheduleTime = null,
                             scheduleDays = emptyList()
                         )
-                        // Construir hora en formato HH:mm
-                        val formattedTime = if (hour.isNotBlank() && minute.isNotBlank()) {
-                            "${hour.padStart(2, '0')}:${minute.padStart(2, '0')}"
+                        // Horas en formato "HH:mm|HH:mm"; la que haya escrita en los campos también cuenta
+                        val savedScheduleTime = if (reminderEnabled) {
+                            ReminderTimes.format(reminderTimes + listOfNotNull(pendingTime))
                         } else null
-
-                        val savedScheduleTime = if (reminderEnabled) formattedTime else null
                         val savedScheduleDays = if (reminderEnabled) selectedDays.toList() else emptyList()
 
                         val medication = baseMedication.copy(
@@ -532,6 +533,32 @@ fun AddEditMedicationScreen(
                     )
                 }
 
+                if (reminderEnabled && reminderTimes.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(reminderTimes) { time ->
+                            InputChip(
+                                selected = false,
+                                onClick = { reminderTimes = reminderTimes - time },
+                                label = { Text("%02d:%02d".format(time.first, time.second)) },
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.action_close),
+                                        modifier = Modifier.size(InputChipDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                if (needReminderTime) {
+                    Text(
+                        text = stringResource(R.string.med_form_need_time),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -551,6 +578,15 @@ fun AddEditMedicationScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
+                }
+
+                TextButton(
+                    onClick = {
+                        pendingTime?.let { reminderTimes = (reminderTimes + it).distinct().sortedWith(compareBy({ t -> t.first }, { t -> t.second })) }
+                    },
+                    enabled = pendingTime != null
+                ) {
+                    Text(stringResource(R.string.med_form_add_time))
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

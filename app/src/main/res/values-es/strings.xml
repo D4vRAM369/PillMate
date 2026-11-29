@@ -152,6 +152,8 @@
     <string name="med_form_schedule_hint">Configura la hora de toma y la frecuencia</string>
     <string name="med_form_reminders">Activar recordatorios</string>
     <string name="med_form_reminders_hint">Recibir notificación a la hora programada</string>
+    <string name="med_form_add_time">+ Añadir hora</string>
+    <string name="med_form_need_time">Añade al menos una hora</string>
     <string name="med_form_hour">Hora</string>
     <string name="med_form_minute">Minuto</string>
     <string name="med_form_days">Días de toma</string>

@@ -154,6 +154,8 @@
     <string name="med_form_schedule_hint">Set the time and how often you take it</string>
     <string name="med_form_reminders">Turn on reminders</string>
     <string name="med_form_reminders_hint">Get a notification at the scheduled time</string>
+    <string name="med_form_add_time">+ Add time</string>
+    <string name="med_form_need_time">Add at least one time</string>
     <string name="med_form_hour">Hour</string>
     <string name="med_form_minute">Minute</string>
     <string name="med_form_days">Days</string>

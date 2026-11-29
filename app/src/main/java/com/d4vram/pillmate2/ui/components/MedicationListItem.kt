@@ -1,5 +1,6 @@
 package com.d4vram.pillmate2.ui.components
 
+import com.d4vram.pillmate2.notifications.ReminderTimes
 import com.d4vram.pillmate2.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -108,7 +109,7 @@ fun MedicationListItem(
                 Text(
                     text = buildString {
                         append(medication.dose)
-                        if (!medication.scheduleTime.isNullOrBlank()) append(" · ${medication.scheduleTime}")
+                        if (!medication.scheduleTime.isNullOrBlank()) append(" · ${ReminderTimes.display(medication.scheduleTime)}")
                         if (typeLabel.isNotBlank()) append(" · $typeLabel")
                     },
                     style = MaterialTheme.typography.bodySmall,
