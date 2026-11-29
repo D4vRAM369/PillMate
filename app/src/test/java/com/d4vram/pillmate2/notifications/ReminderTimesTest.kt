@@ -90,4 +90,21 @@ class ReminderTimesTest {
     fun nextTrigger_empty_list_is_null() {
         assertNull(ReminderTimes.nextTrigger(emptyList(), emptyList(), monday(10, 0)))
     }
+
+    @Test
+    fun timesToSave_untouched_fields_do_not_add_to_chips() {
+        assertEquals(listOf(14 to 0), ReminderTimes.timesToSave(listOf(14 to 0), 8 to 0, fieldsTouched = false))
+    }
+
+    @Test
+    fun timesToSave_empty_chips_use_pending_default() {
+        assertEquals(listOf(8 to 0), ReminderTimes.timesToSave(emptyList(), 8 to 0, fieldsTouched = false))
+        assertEquals(emptyList<Pair<Int, Int>>(), ReminderTimes.timesToSave(emptyList(), null, fieldsTouched = false))
+    }
+
+    @Test
+    fun timesToSave_touched_fields_are_added_and_normalised() {
+        assertEquals(listOf(8 to 0, 14 to 0), ReminderTimes.timesToSave(listOf(14 to 0), 8 to 0, fieldsTouched = true))
+        assertEquals(listOf(14 to 0), ReminderTimes.timesToSave(listOf(14 to 0), 14 to 0, fieldsTouched = true))
+    }
 }

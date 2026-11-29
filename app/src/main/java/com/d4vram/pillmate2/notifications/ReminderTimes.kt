@@ -44,6 +44,15 @@ object ReminderTimes {
             .joinToString(SEPARATOR) { "%02d:%02d".format(it.first, it.second) }
     }
 
+    /**
+     * Horas a guardar: los chips mandan. La hora de los campos HH/mm solo se suma si los chips
+     * están vacíos o si el usuario tocó los campos desde la última vez que añadió una hora.
+     */
+    fun timesToSave(chips: List<Pair<Int, Int>>, pending: Pair<Int, Int>?, fieldsTouched: Boolean): List<Pair<Int, Int>> {
+        val extra = if (pending != null && (chips.isEmpty() || fieldsTouched)) listOf(pending) else emptyList()
+        return parse(format(chips + extra))
+    }
+
     /** Texto para mostrar: "08:00 · 14:00". */
     fun display(raw: String?): String =
         parse(raw).joinToString(" · ") { "%02d:%02d".format(it.first, it.second) }

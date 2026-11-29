@@ -76,6 +76,7 @@ fun AddEditMedicationScreen(
     var dailyGoal by remember { mutableStateOf("1") }
     var hour by remember { mutableStateOf("08") }
     var minute by remember { mutableStateOf("00") }
+    var timeFieldsTouched by remember { mutableStateOf(false) }
     var reminderTimes by remember { mutableStateOf(listOf<Pair<Int, Int>>()) }
     var selectedDays by remember { mutableStateOf(setOf<String>()) }
     var reminderEnabled by remember { mutableStateOf(false) }
@@ -207,7 +208,7 @@ fun AddEditMedicationScreen(
                         )
                         // Horas en formato "HH:mm|HH:mm"; la que haya escrita en los campos también cuenta
                         val savedScheduleTime = if (reminderEnabled) {
-                            ReminderTimes.format(reminderTimes + listOfNotNull(pendingTime))
+                            ReminderTimes.format(ReminderTimes.timesToSave(reminderTimes, pendingTime, timeFieldsTouched))
                         } else null
                         val savedScheduleDays = if (reminderEnabled) selectedDays.toList() else emptyList()
 
@@ -565,7 +566,7 @@ fun AddEditMedicationScreen(
                 ) {
                     OutlinedTextField(
                         value = hour,
-                        onValueChange = { if (it.length <= 2) hour = it },
+                        onValueChange = { if (it.length <= 2) { hour = it; timeFieldsTouched = true } },
                         label = { Text(stringResource(R.string.med_form_hour)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -573,7 +574,7 @@ fun AddEditMedicationScreen(
 
                     OutlinedTextField(
                         value = minute,
-                        onValueChange = { if (it.length <= 2) minute = it },
+                        onValueChange = { if (it.length <= 2) { minute = it; timeFieldsTouched = true } },
                         label = { Text(stringResource(R.string.med_form_minute)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -582,7 +583,10 @@ fun AddEditMedicationScreen(
 
                 TextButton(
                     onClick = {
-                        pendingTime?.let { reminderTimes = (reminderTimes + it).distinct().sortedWith(compareBy({ t -> t.first }, { t -> t.second })) }
+                        pendingTime?.let {
+                            reminderTimes = ReminderTimes.parse(ReminderTimes.format(reminderTimes + it))
+                            timeFieldsTouched = false
+                        }
                     },
                     enabled = pendingTime != null
                 ) {
