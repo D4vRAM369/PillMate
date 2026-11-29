@@ -68,7 +68,10 @@ internal fun AstraDoseSheet(
             }
             Text(timestamp?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")) ?: stringResource(R.string.dose_now), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(enabled = !busy, onClick = { selectedTime = null }) { Text(stringResource(R.string.dose_now)) }
+                // Solo con otra fecha elegida: si ya es «Ahora», el título lo dice y el botón sobra
+                if (timestamp != null) {
+                    TextButton(enabled = !busy, onClick = { selectedTime = null }) { Text(stringResource(R.string.dose_now)) }
+                }
                 TextButton(enabled = !busy, onClick = {
                     val initial = timestamp ?: LocalDateTime.now()
                     DatePickerDialog(context, { _, year, month, day ->
