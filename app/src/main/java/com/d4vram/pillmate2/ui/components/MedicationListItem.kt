@@ -56,7 +56,11 @@ fun MedicationListItem(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        // Material You: surface ≈ fondo, sin borde la fila no se distingue
+        border = if (com.d4vram.pillmate2.ui.theme.LocalUiStyle.current == com.d4vram.pillmate2.ui.theme.AppUiStyle.MaterialYou) {
+            androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+        } else null
     ) {
         Row(
             modifier = Modifier

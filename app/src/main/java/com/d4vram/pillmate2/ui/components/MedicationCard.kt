@@ -123,6 +123,9 @@ fun MedicationCard(
                 width = 2.dp,
                 color = medication.color  // Color sólido, sin transparencia
             )
+        } else if (com.d4vram.pillmate2.ui.theme.LocalUiStyle.current == com.d4vram.pillmate2.ui.theme.AppUiStyle.MaterialYou) {
+            // Material You: surface ≈ fondo, sin borde la caja no se distingue
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
         } else null
     ) {
         // Efecto de reset de animación
