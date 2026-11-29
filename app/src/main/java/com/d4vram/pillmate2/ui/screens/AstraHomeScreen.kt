@@ -37,6 +37,9 @@ import com.d4vram.pillmate2.ui.timeline.dailyRhythmEntries
 import com.d4vram.pillmate2.ui.theme.ChipCountPeriod
 import com.d4vram.pillmate2.ui.theme.ThemeManager
 import com.d4vram.pillmate2.widget.QuickTakeWidget
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.removeDemoData
+import com.d4vram.pillmate2.ui.components.DemoDataChip
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -126,6 +129,14 @@ internal fun AstraHomeScreen(
                         IconButton(onClick = { navController.navigate("global_stats") }) { Icon(Icons.Default.BarChart, stringResource(R.string.stats_title)) }
                         IconButton(onClick = { search = !search; if (!search) query = "" }) { Icon(Icons.Default.Search, stringResource(R.string.action_search)) }
                         FilledIconButton(onClick = onAddMedication) { Icon(Icons.Default.Add, stringResource(R.string.action_add_medication)) }
+                    }
+                    if (allMedications.any { isDemoId(it.id) }) {
+                        DemoDataChip(onRemove = {
+                            scope.launch {
+                                removeDemoData(context, repository, themeManager)
+                                android.widget.Toast.makeText(context, R.string.demo_removed, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        })
                     }
                     if (search) OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
                         placeholder = { Text(stringResource(R.string.home_search_placeholder)) }, modifier = Modifier.fillMaxWidth(),

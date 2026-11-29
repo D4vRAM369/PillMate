@@ -1,5 +1,7 @@
 package com.d4vram.pillmate2.ui.screens
 
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.removeDemoData
 import androidx.compose.ui.res.pluralStringResource
 import com.d4vram.pillmate2.R
 import androidx.compose.ui.res.stringResource
@@ -131,6 +133,8 @@ fun SettingsScreen(
     val sortMode by themeManager.sortMode.collectAsState(initial = SortMode.MANUAL)
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
+    val allMedicationsForDemo by repository.medications.collectAsState()
+    val hasDemoData = allMedicationsForDemo.any { isDemoId(it.id) }
     var showUiDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -812,6 +816,21 @@ fun SettingsScreen(
                             csvImportLauncher.launch("*/*")
                         }
                     )
+
+                    // Quitar solo los datos de ejemplo
+                    if (hasDemoData) {
+                        SettingsItem(
+                            title = stringResource(R.string.demo_chip_remove),
+                            description = stringResource(R.string.settings_remove_demo_desc),
+                            icon = Icons.Default.Close,
+                            onClick = {
+                                scope.launch {
+                                    removeDemoData(context.applicationContext, repository, themeManager)
+                                    snackbarMessage = context.getString(R.string.demo_removed)
+                                }
+                            }
+                        )
+                    }
 
                     // 🗑️ Limpiar todos los datos
                     SettingsItem(

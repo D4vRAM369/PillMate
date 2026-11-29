@@ -84,6 +84,9 @@ import com.d4vram.pillmate2.ui.theme.HeaderGradientEnd
 import com.d4vram.pillmate2.ui.theme.HeaderGradientStart
 import com.d4vram.pillmate2.ui.theme.LocalUiStyle
 import com.d4vram.pillmate2.widget.QuickTakeWidget
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.removeDemoData
+import com.d4vram.pillmate2.ui.components.DemoDataChip
 import androidx.glance.appwidget.updateAll
 
 /**
@@ -167,6 +170,20 @@ fun HomeScreen(
                         if (!active) searchQuery = ""
                     }
                 )
+            }
+
+            if (allMedications.any { isDemoId(it.id) }) {
+                item {
+                    DemoDataChip(
+                        onRemove = {
+                            scope.launch {
+                                removeDemoData(context.applicationContext, repository, themeManager)
+                                android.widget.Toast.makeText(context, R.string.demo_removed, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                }
             }
 
             item {

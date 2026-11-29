@@ -17,10 +17,19 @@ class OnboardingManager(private val context: Context) {
 
     companion object {
         private val MAIN_ONBOARDING_COMPLETED = booleanPreferencesKey("main_onboarding_completed")
+        private val DEMO_SEEDED = booleanPreferencesKey("demo_seeded")
     }
 
     val isMainOnboardingCompleted: Flow<Boolean> = context.onboardingDataStore.data.map { prefs ->
         prefs[MAIN_ONBOARDING_COMPLETED] ?: false
+    }
+
+    val isDemoSeeded: Flow<Boolean> = context.onboardingDataStore.data.map { prefs ->
+        prefs[DEMO_SEEDED] ?: false
+    }
+
+    suspend fun markDemoSeeded() {
+        context.onboardingDataStore.edit { prefs -> prefs[DEMO_SEEDED] = true }
     }
 
     suspend fun completeMainOnboarding() = setCompleted(true)

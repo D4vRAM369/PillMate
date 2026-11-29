@@ -864,4 +864,16 @@
     <string name="archived_option_history">Show in History</string>
     <string name="archived_option_badge">Show count on the icon</string>
     <string name="dose_sheet_change_slot">Change this slot\'s medication</string>
+
+    <!-- Demo mode -->
+    <string name="onboarding_demo_eyebrow">Sample data</string>
+    <string name="onboarding_demo_title">What you\'ll see is simulated</string>
+    <string name="onboarding_demo_body">PillMate starts with sample medications so you can see how it looks. Remove them with one tap on the chip at the top of Home, or in Settings.</string>
+    <string name="demo_chip_remove">Remove sample data</string>
+    <string name="demo_removed">Sample data removed</string>
+    <string name="settings_remove_demo_desc">Deletes only the sample medications and their intakes</string>
+    <string name="demo_name_ibuprofen">Ibuprofen</string>
+    <string name="demo_name_paracetamol">Paracetamol</string>
+    <string name="demo_name_omeprazole">Omeprazole</string>
+    <string name="demo_name_loratadine">Loratadine</string>
 </resources>

@@ -75,17 +75,16 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-private const val PAGE_COUNT = 4
-
 /**
- * Introducción de la app: cuatro páginas deslizables. Cada una enseña una idea
+ * Introducción de la app: cuatro páginas deslizables (cinco si hay datos de ejemplo). Cada una enseña una idea
  * con una demo viva (se puede tocar) en vez de con una ilustración estática.
  */
 @Composable
-fun MainOnboardingScreen(onFinish: () -> Unit) {
-    val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
+fun MainOnboardingScreen(showDemoPage: Boolean, onFinish: () -> Unit) {
+    val pageCount = if (showDemoPage) 5 else 4
+    val pagerState = rememberPagerState(pageCount = { pageCount })
     val scope = rememberCoroutineScope()
-    val isLast = pagerState.currentPage == PAGE_COUNT - 1
+    val isLast = pagerState.currentPage == pageCount - 1
 
     // "Atrás" retrocede una página en vez de cerrar la app.
     BackHandler(enabled = pagerState.currentPage > 0) {
@@ -105,7 +104,7 @@ fun MainOnboardingScreen(onFinish: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PageDots(current = pagerState.currentPage)
+                PageDots(current = pagerState.currentPage, total = pageCount)
                 // En la última página "Saltar" no aporta nada, pero se conserva su hueco
                 // para que la cabecera no salte.
                 TextButton(onClick = onFinish, enabled = !isLast, modifier = Modifier.alpha(if (isLast) 0f else 1f)) {
@@ -142,12 +141,23 @@ fun MainOnboardingScreen(onFinish: () -> Unit) {
                         note = stringResource(R.string.onboarding_rhythm_note)
                     ) { side -> WeekClockDemo(side, isCurrent) }
 
-                    else -> OnboardingPage(
+                    3 -> OnboardingPage(
                         eyebrow = stringResource(R.string.onboarding_privacy_eyebrow),
                         title = stringResource(R.string.onboarding_privacy_title),
                         body = stringResource(R.string.onboarding_privacy_body),
                         note = null
                     ) { PrivacyDemo(isCurrent) }
+
+                    else -> OnboardingPage(
+                        eyebrow = stringResource(R.string.onboarding_demo_eyebrow),
+                        title = stringResource(R.string.onboarding_demo_title),
+                        body = stringResource(R.string.onboarding_demo_body),
+                        note = null
+                    ) { side ->
+                        Box(Modifier.size(side), contentAlignment = Alignment.Center) {
+                            Text("\uD83E\uDDEA", fontSize = (side.value * 0.45f).sp)
+                        }
+                    }
                 }
             }
 
@@ -166,9 +176,9 @@ fun MainOnboardingScreen(onFinish: () -> Unit) {
 }
 
 @Composable
-private fun PageDots(current: Int) {
+private fun PageDots(current: Int, total: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(PAGE_COUNT) { index ->
+        repeat(total) { index ->
             val width by animateDpAsState(if (index == current) 24.dp else 8.dp, label = "dot")
             Box(
                 modifier = Modifier

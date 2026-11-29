@@ -862,4 +862,16 @@
     <string name="archived_option_history">Mostrar en Historial</string>
     <string name="archived_option_badge">Mostrar contador en el icono</string>
     <string name="dose_sheet_change_slot">Cambiar medicamento de esta casilla</string>
+
+    <!-- Modo demo -->
+    <string name="onboarding_demo_eyebrow">Datos de ejemplo</string>
+    <string name="onboarding_demo_title">Lo que vas a ver es simulado</string>
+    <string name="onboarding_demo_body">PillMate empieza con medicamentos de ejemplo para que veas cómo se ve. Quítalos con un toque en el chip de arriba en Inicio, o en Ajustes.</string>
+    <string name="demo_chip_remove">Quitar datos de ejemplo</string>
+    <string name="demo_removed">Datos de ejemplo quitados</string>
+    <string name="settings_remove_demo_desc">Borra solo los medicamentos de ejemplo y sus tomas</string>
+    <string name="demo_name_ibuprofen">Ibuprofeno</string>
+    <string name="demo_name_paracetamol">Paracetamol</string>
+    <string name="demo_name_omeprazole">Omeprazol</string>
+    <string name="demo_name_loratadine">Loratadina</string>
 </resources>

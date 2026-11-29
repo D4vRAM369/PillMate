@@ -23,6 +23,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.d4vram.pillmate2.data.MedicationRepository
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.seedDemoIfNeeded
 import com.d4vram.pillmate2.data.local.PillMateDatabase
 import com.d4vram.pillmate2.data.voice.VoiceNoteRepository
 import com.d4vram.pillmate2.ui.screens.*
@@ -89,7 +91,23 @@ fun PillMateNavigation(
 
     if (isMainOnboardingCompleted == null) return
     if (isMainOnboardingCompleted == false) {
+        // The onboarding waits for the seeding check so its page count matches the data
+        // (otherwise the pager starts with 4 pages and jumps to 5, or the notice is missed).
+        var demoChecked by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            seedDemoIfNeeded(
+                context = context,
+                repository = repository,
+                database = PillMateDatabase.getInstance(context),
+                onboarding = onboardingManager,
+                themeManager = themeManager
+            )
+            demoChecked = true
+        }
+        if (!demoChecked) return
+        val onboardingMedications by repository.medications.collectAsState()
         MainOnboardingScreen(
+            showDemoPage = onboardingMedications.any { isDemoId(it.id) },
             onFinish = {
                 coroutineScope.launch {
                     onboardingManager.completeMainOnboarding()
