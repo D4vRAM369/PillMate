@@ -123,6 +123,7 @@ fun HomeScreen(
     )
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val stock = com.d4vram.pillmate2.ui.components.rememberVisibleStock()
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
     // Aplicar ordenamiento según la configuración del usuario
@@ -262,7 +263,8 @@ fun HomeScreen(
                         },
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
-                        modifier = Modifier.padding(horizontal = 24.dp)
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        stock = stock[medication.id]
                     )
                 }
             } else {
@@ -285,7 +287,8 @@ fun HomeScreen(
                         // Los índices filtrados no corresponden al orden completo del repositorio.
                         dragEnabled = sortMode == SortMode.MANUAL && searchQuery.isBlank(),
                         parentListState = listState,
-                        modifier = Modifier.padding(horizontal = 24.dp)
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        stock = stock
                     )
                 }
             }

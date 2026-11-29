@@ -57,6 +57,7 @@ fun MedicationsScreen(
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     val context = androidx.compose.ui.platform.LocalContext.current
+    val stock = com.d4vram.pillmate2.ui.components.rememberVisibleStock()
     val filteredMedications = remember(medications, searchQuery) {
         if (searchQuery.isBlank()) medications
         else medications.filter {
@@ -181,7 +182,8 @@ fun MedicationsScreen(
                             repository.takeMedication(medicationId, quantity, timestamp)
                         },
                         onEditMedication = onEditMedication,
-                        onDeleteMedication = onDeleteMedication
+                        onDeleteMedication = onDeleteMedication,
+                        stock = stock[medication.id]
                     )
                 }
                 item { Spacer(modifier = Modifier.height(80.dp)) }
@@ -212,7 +214,8 @@ fun MedicationsScreen(
                         },
                         dragEnabled = searchQuery.isBlank(),
                         parentListState = gridListState,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        stock = stock
                     )
                 }
                 item { Spacer(modifier = Modifier.height(80.dp)) }

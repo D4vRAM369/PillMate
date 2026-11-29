@@ -66,6 +66,7 @@ internal fun AstraHomeScreen(
     val listView by themeManager.isListView.collectAsState(initial = false)
     val period by themeManager.chipCountPeriod.collectAsState(initial = ChipCountPeriod.Total)
     val ids by themeManager.quickTakeMedicationIds.collectAsState(initial = List(4) { null })
+    val stock = com.d4vram.pillmate2.ui.components.rememberVisibleStock()
     val medications = remember(raw, sort) { repository.applySorting(raw, sort) }
     val slots = List(4) { index -> medications.firstOrNull { it.id == ids.getOrNull(index) } }
     var query by rememberSaveable { mutableStateOf("") }
@@ -181,13 +182,13 @@ internal fun AstraHomeScreen(
                 item { EmptyMedicationState(query.isNotBlank(), { if (query.isNotBlank()) query = "" else onAddMedication() }, Modifier.padding(horizontal = 24.dp)) }
             } else if (listView) {
                 items(filtered, key = { it.id }) { medication ->
-                    MedicationListItem(medication, repository, period, ::record, onEditMedication, onDeleteMedication, Modifier.padding(horizontal = 24.dp), busy = busy)
+                    MedicationListItem(medication, repository, period, ::record, onEditMedication, onDeleteMedication, Modifier.padding(horizontal = 24.dp), busy = busy, stock = stock[medication.id])
                 }
             } else {
                 item {
                     ReorderableMedicationGrid(filtered, repository, period, ::record, onEditMedication, onDeleteMedication, onAddMedication,
                         { from, to -> if (sort == SortMode.MANUAL && query.isBlank()) repository.reorderMedications(from, to) },
-                        dragEnabled = sort == SortMode.MANUAL && query.isBlank(), parentListState = listState, modifier = Modifier.padding(horizontal = 24.dp), busy = busy)
+                        dragEnabled = sort == SortMode.MANUAL && query.isBlank(), parentListState = listState, modifier = Modifier.padding(horizontal = 24.dp), busy = busy, stock = stock)
                 }
             }
         }

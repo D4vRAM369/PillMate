@@ -109,6 +109,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val stockStore = remember { com.d4vram.pillmate2.data.stock.StockStore(context) }
+    val stockEnabled by stockStore.enabled.collectAsState(initial = false)
     val isDarkMode by themeManager.isDarkMode.collectAsState(initial = false)
     val selectedAppLanguage = appLanguageOptionForTag(
         AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -503,6 +505,14 @@ fun SettingsScreen(
                         description = stringResource(R.string.settings_current, stringResource(sortMode.titleRes)),
                         icon = Icons.AutoMirrored.Filled.Sort,
                         onClick = { showSortModeDialog = true }
+                    )
+                    SettingsItem(
+                        title = stringResource(R.string.settings_stock_tracking),
+                        description = stringResource(R.string.settings_stock_tracking_desc),
+                        icon = Icons.Default.Inventory2,
+                        hasSwitch = true,
+                        checked = stockEnabled,
+                        onCheckedChange = { scope.launch { stockStore.setEnabled(it) } }
                     )
                 }
             }

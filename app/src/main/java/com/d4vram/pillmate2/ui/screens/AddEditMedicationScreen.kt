@@ -39,6 +39,12 @@ import com.d4vram.pillmate2.data.MedicationRepository
 import com.d4vram.pillmate2.model.Medication
 import com.d4vram.pillmate2.model.MedicationType
 import com.d4vram.pillmate2.ui.components.ImagePickerSection
+import com.d4vram.pillmate2.data.stock.StockMath
+import com.d4vram.pillmate2.data.stock.StockStore
+import com.d4vram.pillmate2.utils.formatQuantity
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import com.d4vram.pillmate2.utils.ImageUtils
 import com.d4vram.pillmate2.notifications.ReminderScheduler
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
@@ -85,6 +91,33 @@ fun AddEditMedicationScreen(
     var otherMedications by remember { mutableStateOf<List<Medication>>(emptyList()) }
     var parentMedicationId by remember { mutableStateOf<String?>(null) }
     var expandedCombine by remember { mutableStateOf(false) }
+
+    // Stock opcional: solo se muestra (y se guarda) si el interruptor de Ajustes está activo
+    val stockStore = remember { StockStore(context) }
+    val stockEnabled by stockStore.enabled.collectAsState(initial = false)
+    var stockUnits by remember { mutableStateOf("") }
+    var stockThreshold by remember { mutableStateOf("5") }
+    var stockLoadedFor by remember { mutableStateOf<String?>(null) }
+    var showStockErrors by remember { mutableStateOf(false) }
+    // Lo guardado al abrir: sirve para llamar a setStock solo si algo cambió
+    var originalStock by remember { mutableStateOf<com.d4vram.pillmate2.data.stock.StockItem?>(null) }
+    val parsedStockUnits = StockMath.parseStockUnits(stockUnits)
+    val parsedStockThreshold = StockMath.parseStockUnits(stockThreshold)
+    val stockUnitsInvalid = stockUnits.isNotBlank() && parsedStockUnits == null
+    val stockThresholdInvalid = parsedStockThreshold == null
+    val stockInvalid = stockEnabled && (stockUnitsInvalid || stockThresholdInvalid)
+
+    LaunchedEffect(medicationId) {
+        if (medicationId != null && stockLoadedFor != medicationId) {
+            val stored = stockStore.items.first()[medicationId]
+            originalStock = stored
+            if (stored != null) {
+                stockUnits = formatQuantity(stored.units)
+                stockThreshold = formatQuantity(stored.threshold)
+            }
+            stockLoadedFor = medicationId
+        }
+    }
 
     LaunchedEffect(medicationId) {
         val allMeds = repository.getMedicationsSnapshot()
@@ -155,7 +188,8 @@ fun AddEditMedicationScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    if (name.isNotBlank() && dose.isNotBlank()) {
+                    if (stockInvalid) showStockErrors = true
+                    if (name.isNotBlank() && dose.isNotBlank() && !stockInvalid) {
                         // Lo que se guarda no depende del idioma: "Tablet" vuelve a ser "Comprimido".
                         val storedType = MedicationType.toStored(type, existingMedication?.type, context::getString)
                         val baseMedication = existingMedication ?: Medication(
@@ -193,6 +227,23 @@ fun AddEditMedicationScreen(
 
                         // Usar la nueva lógica inteligente de familias
                         repository.saveMedicationWithSmartFamilyLogic(medication, parentMedicationId)
+
+                        // Stock: el id es el que acaba de guardarse; solo se escribe si cambió algo
+                        if (stockEnabled) {
+                            val newUnits = parsedStockUnits
+                            val newThreshold = parsedStockThreshold ?: 5.0
+                            val old = originalStock
+                            val changed = if (newUnits == null) old != null
+                            else old == null || old.units != newUnits || old.threshold != newThreshold
+                            if (changed) {
+                                // UNDISPATCHED + NonCancellable: sobrevive a salir de la pantalla justo después
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    withContext(NonCancellable) {
+                                        stockStore.setStock(medication.id, newUnits, if (newUnits == null) 5.0 else newThreshold)
+                                    }
+                                }
+                            }
+                        }
 
                         // Programar o cancelar recordatorio según configuración
                         if (medication.reminderEnabled) {
@@ -535,6 +586,31 @@ fun AddEditMedicationScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+
+            if (stockEnabled) {
+                SectionCard(title = stringResource(R.string.settings_stock_tracking)) {
+                    OutlinedTextField(
+                        value = stockUnits,
+                        onValueChange = { stockUnits = it },
+                        label = { Text(stringResource(R.string.stock_units_label)) },
+                        isError = stockUnitsInvalid && (showStockErrors || stockUnits.isNotBlank()),
+                        supportingText = if (stockUnitsInvalid) { { Text(stringResource(R.string.stock_invalid)) } } else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = stockThreshold,
+                        onValueChange = { stockThreshold = it },
+                        label = { Text(stringResource(R.string.stock_threshold_label)) },
+                        isError = stockThresholdInvalid,
+                        supportingText = if (stockThresholdInvalid) { { Text(stringResource(R.string.stock_invalid)) } } else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(80.dp))

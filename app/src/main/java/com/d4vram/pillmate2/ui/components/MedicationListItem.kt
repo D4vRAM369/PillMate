@@ -37,7 +37,8 @@ fun MedicationListItem(
     onEditMedication: (String) -> Unit = {},
     onDeleteMedication: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    stock: com.d4vram.pillmate2.data.stock.StockItem? = null
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showQuantityDialog by remember { mutableStateOf(false) }
@@ -111,6 +112,7 @@ fun MedicationListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                StockLabel(stock)
             }
 
             // Badge contador si ya se tomó

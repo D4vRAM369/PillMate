@@ -878,4 +878,11 @@
     <string name="demo_name_loratadine">Loratadine</string>
     <string name="notif_channel_stock">Stock</string>
     <string name="stock_low_notification">%1$s: %2$s left</string>
+    <string name="settings_stock_tracking">Track stock</string>
+    <string name="settings_stock_tracking_desc">Count units left and warn before they run out</string>
+    <string name="stock_units_label">Units (same as you count when logging)</string>
+    <string name="stock_threshold_label">Warn when this many are left</string>
+    <string name="stock_left">%1$s left</string>
+    <string name="stock_empty">Out of stock</string>
+    <string name="stock_invalid">Enter 0 or more</string>
 </resources>

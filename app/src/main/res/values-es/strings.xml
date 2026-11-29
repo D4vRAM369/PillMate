@@ -876,4 +876,11 @@
     <string name="demo_name_loratadine">Loratadina</string>
     <string name="notif_channel_stock">Stock</string>
     <string name="stock_low_notification">%1$s: quedan %2$s</string>
+    <string name="settings_stock_tracking">Llevar stock</string>
+    <string name="settings_stock_tracking_desc">Cuenta las unidades que quedan y avisa antes de que se acaben</string>
+    <string name="stock_units_label">Unidades (las mismas que cuentas al registrar)</string>
+    <string name="stock_threshold_label">Avisar cuando queden</string>
+    <string name="stock_left">Quedan %1$s</string>
+    <string name="stock_empty">Sin stock</string>
+    <string name="stock_invalid">Escribe 0 o más</string>
 </resources>

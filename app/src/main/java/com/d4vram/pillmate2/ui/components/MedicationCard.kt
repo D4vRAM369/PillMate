@@ -66,7 +66,8 @@ fun MedicationCard(
     enabled: Boolean = true,
     dragModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    stock: com.d4vram.pillmate2.data.stock.StockItem? = null
 ) {
     // Estado para la animación al hacer click
     var isPressed by remember { mutableStateOf(false) }
@@ -267,6 +268,8 @@ fun MedicationCard(
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
+
+                StockLabel(stock)
 
                 // Última toma (solo visible si ya se tomó)
                 if (isTakenToday && medication.lastTaken != null) {

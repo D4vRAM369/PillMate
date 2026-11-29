@@ -48,7 +48,8 @@ fun ReorderableMedicationGrid(
     dragEnabled: Boolean = true,
     parentListState: androidx.compose.foundation.lazy.LazyListState? = null,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    stock: Map<String, com.d4vram.pillmate2.data.stock.StockItem> = emptyMap()
 ) {
     var draggedItem by remember { mutableStateOf<Int?>(null) }
     var draggedItemKey by remember { mutableStateOf<String?>(null) }
@@ -233,6 +234,7 @@ fun ReorderableMedicationGrid(
                 onDeleteMedication = if (isDragging) { {} } else { onDeleteMedication },
                 enabled = !isDragging,
                 busy = busy,
+                stock = stock[medication.id],
                 dragModifier = dragModifier,
                 modifier = cardModifier
             )
