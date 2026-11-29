@@ -7,6 +7,7 @@ import com.d4vram.pillmate2.data.MedicationRepository
 import com.d4vram.pillmate2.data.clearDemoData
 import com.d4vram.pillmate2.data.seedDemo
 import com.d4vram.pillmate2.data.local.PillMateDatabase
+import com.d4vram.pillmate2.data.stock.StockStore
 import com.d4vram.pillmate2.ui.onboarding.OnboardingManager
 import com.d4vram.pillmate2.ui.theme.ThemeManager
 import com.d4vram.pillmate2.widget.QuickTakeWidget
@@ -22,7 +23,8 @@ suspend fun seedDemoIfNeeded(
     repository: MedicationRepository,
     database: PillMateDatabase,
     onboarding: OnboardingManager,
-    themeManager: ThemeManager
+    themeManager: ThemeManager,
+    stockStore: StockStore
 ) {
     val ids = repository.getMedicationsSnapshot().map { it.id }
     val action = demoSeedAction(onboarding.isDemoSeeded.first(), ids)
@@ -36,6 +38,18 @@ suspend fun seedDemoIfNeeded(
             loratadine = context.getString(R.string.demo_name_loratadine)
         )
         repository.seedDemo(DemoData.build(LocalDateTime.now(), names))
+    }
+    // Demo stock: on Seed always; on FinishOnly only if the earlier run did not get to it.
+    val hasDemoStock = action == SeedAction.FinishOnly &&
+        stockStore.items.first().containsKey(DEMO_IBUPROFEN_ID)
+    if (!hasDemoStock) {
+        try {
+            stockStore.setStock(DEMO_IBUPROFEN_ID, 12.0, 5.0)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("DemoSeeder", "Demo stock failed", e)
+        }
     }
     // FinishOnly: a previous run died after inserting rows; just complete slots and flag.
     themeManager.setQuickTakeMedication(0, DEMO_IBUPROFEN_ID)

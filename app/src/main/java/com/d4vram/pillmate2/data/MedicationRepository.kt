@@ -4,6 +4,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.d4vram.pillmate2.data.demo.DEMO_PREFIX
 import com.d4vram.pillmate2.data.demo.DemoSet
+import com.d4vram.pillmate2.data.stock.StockStore
+import com.d4vram.pillmate2.data.stock.entryTimestampMillis
+import com.d4vram.pillmate2.data.stock.runStockSafely
+import com.d4vram.pillmate2.notifications.NotificationHelper
+import kotlinx.coroutines.flow.first
 import com.d4vram.pillmate2.data.local.HistoryDao
 import com.d4vram.pillmate2.data.local.HistoryEntryEntity
 import com.d4vram.pillmate2.data.local.MedicationDao
@@ -36,7 +41,8 @@ class MedicationRepository(
     private val database: PillMateDatabase,
     private val medicationDao: MedicationDao,
     private val historyDao: HistoryDao,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val stockStore: StockStore? = null
 ) {
 
     private val historyFlow = historyDao.observeHistory()
@@ -167,7 +173,7 @@ class MedicationRepository(
         quantity: Double = 1.0,
         customTimestamp: LocalDateTime? = null
     ): String? {
-        return database.withTransaction {
+        val entryId = database.withTransaction {
             val medication = medicationDao.getMedicationById(medicationId) ?: return@withTransaction null
             val entryId = UUID.randomUUID().toString()
             require(quantity.isFinite() && quantity > 0.0) { "Quantity must be finite and positive" }
@@ -196,11 +202,48 @@ class MedicationRepository(
             )
             entryId
         }
+        if (entryId != null) subtractStock(medicationId, quantity)
+        return entryId
+    }
+
+    /** Stock is secondary: runs after the commit and never fails the dose. */
+    private suspend fun subtractStock(medicationId: String, quantity: Double) {
+        val store = stockStore ?: return
+        if (!quantity.isFinite() || quantity <= 0.0) return
+        runStockSafely({ android.util.Log.e("MedicationRepository", "Stock update failed", it) }) {
+            val result = store.onDoseTaken(medicationId, quantity) ?: return@runStockSafely
+            if (result.second && store.enabled.first()) {
+                val name = medicationDao.getMedicationById(medicationId)?.name ?: return@runStockSafely
+                NotificationHelper.showLowStockNotification(
+                    store.appContext, medicationId, name, result.first.units
+                )
+            }
+        }
+    }
+
+    /** Gives stock back for a removed entry; skipped when the timestamp cannot be parsed. */
+    private suspend fun restoreStock(entry: HistoryEntryEntity) {
+        val store = stockStore ?: return
+        val ms = entryTimestampMillis(entry.timestampIso) ?: return
+        runStockSafely({ android.util.Log.e("MedicationRepository", "Stock restore failed", it) }) {
+            store.onDoseRemoved(entry.medicationId, entry.quantity, ms)
+        }
+    }
+
+    private suspend fun stockCall(block: suspend (StockStore) -> Unit) {
+        val store = stockStore ?: return
+        runStockSafely({ android.util.Log.e("MedicationRepository", "Stock update failed", it) }) { block(store) }
     }
 
     /** Deletes exactly the confirmed entry; retrying an undo is a no-op. */
-    suspend fun undoMedicationTaken(entryId: String): Boolean = database.withTransaction {
-        val entry = historyDao.getById(entryId) ?: return@withTransaction false
+    suspend fun undoMedicationTaken(entryId: String): Boolean {
+        val entry = database.withTransaction { undoInTransaction(entryId) } ?: return false
+        restoreStock(entry)
+        return true
+    }
+
+    private suspend fun undoInTransaction(entryId: String): HistoryEntryEntity? {
+        val entry = historyDao.getById(entryId) ?: return null
         historyDao.deleteById(entryId)
         val medication = medicationDao.getMedicationById(entry.medicationId)
         if (medication != null) {
@@ -217,7 +260,7 @@ class MedicationRepository(
                 lastTaken = latest?.toString()
             ))
         }
-        true
+        return entry
     }
 
     fun addMedication(medication: Medication) {
@@ -263,6 +306,7 @@ class MedicationRepository(
     fun deleteMedication(medicationId: String) {
         scope.launch {
             medicationDao.deleteById(medicationId)
+            stockCall { it.remove(medicationId) }
         }
     }
 
@@ -294,12 +338,13 @@ class MedicationRepository(
     internal suspend fun clearDemoDataInternal() = database.withTransaction {
         historyDao.deleteByMedicationIdPrefix(DEMO_PREFIX)
         medicationDao.deleteByIdPrefix(DEMO_PREFIX)
-    }
+    }.also { stockCall { it.removeWithPrefix(DEMO_PREFIX) } }
 
     fun clearAllData() {
         scope.launch {
             medicationDao.clear()
             historyDao.clear()
+            stockCall { it.clear() }
         }
     }
 
@@ -320,7 +365,9 @@ class MedicationRepository(
 
     fun deleteHistoryEntry(entryId: String) {
         scope.launch {
+            val entry = historyDao.getById(entryId)
             historyDao.deleteById(entryId)
+            if (entry != null) restoreStock(entry)
         }
     }
 

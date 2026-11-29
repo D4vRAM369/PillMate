@@ -32,6 +32,7 @@ object NotificationHelper {
     // Canal aparte para la notificación persistente de toma rápida: baja
     // prioridad, silenciosa, sin vibrar. No debe competir con los recordatorios.
     private const val QUICK_TAKE_CHANNEL_ID = "pillmate_quick_take"
+    const val STOCK_CHANNEL_ID = "pillmate_stock"
     // ID fijo: solo existe una notificación persistente a la vez.
     const val QUICK_TAKE_NOTIFICATION_ID = 0x4D454431 // "MED1"
 
@@ -55,7 +56,63 @@ object NotificationHelper {
 
             val notificationManager = context.getSystemService(NotificationManager::class.java)
             notificationManager.createNotificationChannel(channel)
+            createStockChannel(context)
         }
+    }
+
+    private fun createStockChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                STOCK_CHANNEL_ID,
+                context.getString(R.string.notif_channel_stock),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+            context.getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
+        }
+    }
+
+    /** Warns that the stock of a medication reached its threshold. One notification per medication. */
+    fun showLowStockNotification(
+        context: Context,
+        medicationId: String,
+        medicationName: String,
+        units: Double
+    ) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        createStockChannel(context)
+        val notificationId = ("stock_" + medicationId).hashCode()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, STOCK_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("PillMate")
+            .setContentText(
+                context.getString(
+                    R.string.stock_low_notification,
+                    medicationName,
+                    com.d4vram.pillmate2.utils.formatQuantity(units)
+                )
+            )
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        NotificationManagerCompat.from(context).notify(notificationId, notification)
     }
 
     /**

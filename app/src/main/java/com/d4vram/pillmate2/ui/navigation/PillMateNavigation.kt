@@ -60,7 +60,8 @@ fun PillMateNavigation(
         MedicationRepository(
             database = database,
             medicationDao = database.medicationDao(),
-            historyDao = database.historyDao()
+            historyDao = database.historyDao(),
+            stockStore = com.d4vram.pillmate2.data.stock.StockStore(context)
         )
     }
 
@@ -101,7 +102,8 @@ fun PillMateNavigation(
                     repository = repository,
                     database = PillMateDatabase.getInstance(context),
                     onboarding = onboardingManager,
-                    themeManager = themeManager
+                    themeManager = themeManager,
+                    stockStore = com.d4vram.pillmate2.data.stock.StockStore(context)
                 )
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

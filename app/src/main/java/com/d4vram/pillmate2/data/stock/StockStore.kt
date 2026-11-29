@@ -21,7 +21,10 @@ private val Context.stockDataStore: DataStore<Preferences> by preferencesDataSto
  */
 class StockStore(context: Context) {
 
-    private val dataStore = context.applicationContext.stockDataStore
+    /** Application context, so non-UI code (the repository) can post the low-stock notification. */
+    val appContext: Context = context.applicationContext
+
+    private val dataStore = appContext.stockDataStore
 
     private companion object {
         val ENABLED = booleanPreferencesKey("stock_enabled")

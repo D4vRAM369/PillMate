@@ -874,4 +874,6 @@
     <string name="demo_name_paracetamol">Paracetamol</string>
     <string name="demo_name_omeprazole">Omeprazol</string>
     <string name="demo_name_loratadine">Loratadina</string>
+    <string name="notif_channel_stock">Stock</string>
+    <string name="stock_low_notification">%1$s: quedan %2$s</string>
 </resources>
