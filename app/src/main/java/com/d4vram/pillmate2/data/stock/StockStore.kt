@@ -1,0 +1,126 @@
+package com.d4vram.pillmate2.data.stock
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.stockDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "stock_preferences"
+)
+
+/**
+ * Optional stock, kept in its own DataStore (never in Room, never in CSV) so it cannot
+ * affect database migrations or imports/exports between versions.
+ */
+class StockStore(context: Context) {
+
+    private val dataStore = context.applicationContext.stockDataStore
+
+    private companion object {
+        val ENABLED = booleanPreferencesKey("stock_enabled")
+        const val P_THRESHOLD = "stock_threshold_"
+        const val P_WARNED = "stock_warned_"
+        const val P_SET_AT = "stock_set_at_"
+        const val P_UNITS = "stock_"
+
+        fun units(id: String) = doublePreferencesKey("$P_UNITS$id")
+        fun threshold(id: String) = doublePreferencesKey("$P_THRESHOLD$id")
+        fun warned(id: String) = booleanPreferencesKey("$P_WARNED$id")
+        fun setAt(id: String) = longPreferencesKey("$P_SET_AT$id")
+
+        fun readItem(prefs: Preferences, id: String): StockItem? {
+            val u = prefs[units(id)] ?: return null
+            return StockItem(
+                units = u,
+                threshold = prefs[threshold(id)] ?: 5.0,
+                warned = prefs[warned(id)] ?: false,
+                setAtMs = prefs[setAt(id)] ?: 0L
+            )
+        }
+
+        fun writeItem(prefs: androidx.datastore.preferences.core.MutablePreferences, id: String, item: StockItem) {
+            prefs[units(id)] = item.units
+            prefs[threshold(id)] = item.threshold
+            prefs[warned(id)] = item.warned
+            prefs[setAt(id)] = item.setAtMs
+        }
+
+        fun removeItem(prefs: androidx.datastore.preferences.core.MutablePreferences, id: String) {
+            prefs.remove(units(id))
+            prefs.remove(threshold(id))
+            prefs.remove(warned(id))
+            prefs.remove(setAt(id))
+        }
+
+        /** Medication ids that have a `stock_<id>` units key. */
+        fun idsIn(prefs: Preferences): List<String> = prefs.asMap().keys
+            .map { it.name }
+            .filter {
+                it.startsWith(P_UNITS) && it != ENABLED.name &&
+                    !it.startsWith(P_THRESHOLD) && !it.startsWith(P_WARNED) && !it.startsWith(P_SET_AT)
+            }
+            .map { it.removePrefix(P_UNITS) }
+    }
+
+    val enabled: Flow<Boolean> = dataStore.data.map { it[ENABLED] ?: false }
+
+    suspend fun setEnabled(value: Boolean) {
+        dataStore.edit { it[ENABLED] = value }
+    }
+
+    val items: Flow<Map<String, StockItem>> = dataStore.data.map { prefs ->
+        idsIn(prefs).mapNotNull { id -> readItem(prefs, id)?.let { id to it } }.toMap()
+    }
+
+    /** Sets the stock of [medicationId]; a null [units] removes it. */
+    suspend fun setStock(medicationId: String, units: Double?, threshold: Double) {
+        dataStore.edit { prefs ->
+            if (units == null) {
+                removeItem(prefs, medicationId)
+            } else {
+                writeItem(prefs, medicationId, StockMath.set(units, threshold, System.currentTimeMillis()))
+            }
+        }
+    }
+
+    /** Returns null (and writes nothing) if [medicationId] has no stock. */
+    suspend fun onDoseTaken(medicationId: String, quantity: Double): Pair<StockItem, Boolean>? {
+        var result: Pair<StockItem, Boolean>? = null
+        dataStore.edit { prefs ->
+            val item = readItem(prefs, medicationId) ?: return@edit
+            val r = StockMath.consume(item, quantity)
+            writeItem(prefs, medicationId, r.first)
+            result = r
+        }
+        return result
+    }
+
+    suspend fun onDoseRemoved(medicationId: String, quantity: Double, entryTimestampMs: Long) {
+        dataStore.edit { prefs ->
+            val item = readItem(prefs, medicationId) ?: return@edit
+            writeItem(prefs, medicationId, StockMath.restore(item, quantity, entryTimestampMs))
+        }
+    }
+
+    suspend fun remove(medicationId: String) {
+        dataStore.edit { removeItem(it, medicationId) }
+    }
+
+    suspend fun removeWithPrefix(prefix: String) {
+        dataStore.edit { prefs ->
+            idsIn(prefs).filter { it.startsWith(prefix) }.forEach { removeItem(prefs, it) }
+        }
+    }
+
+    /** Removes all stock items; keeps the on/off switch. */
+    suspend fun clear() {
+        dataStore.edit { prefs -> idsIn(prefs).forEach { removeItem(prefs, it) } }
+    }
+}
