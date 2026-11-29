@@ -365,8 +365,11 @@ class MedicationRepository(
 
     fun deleteHistoryEntry(entryId: String) {
         scope.launch {
-            val entry = historyDao.getById(entryId)
-            historyDao.deleteById(entryId)
+            val entry = database.withTransaction {
+                val e = historyDao.getById(entryId) ?: return@withTransaction null
+                historyDao.deleteById(entryId)
+                e
+            }
             if (entry != null) restoreStock(entry)
         }
     }

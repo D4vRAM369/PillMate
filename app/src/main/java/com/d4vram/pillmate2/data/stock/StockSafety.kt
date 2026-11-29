@@ -1,7 +1,7 @@
 package com.d4vram.pillmate2.data.stock
 
 import kotlinx.coroutines.CancellationException
-import java.time.LocalDateTime
+import com.d4vram.pillmate2.data.local.parseTimestampOrNull
 import java.time.ZoneId
 
 /**
@@ -20,6 +20,4 @@ internal suspend fun runStockSafely(onError: (Throwable) -> Unit, block: suspend
 
 /** Epoch millis of an ISO local timestamp in [zone]; null if it cannot be parsed. */
 internal fun entryTimestampMillis(timestampIso: String?, zone: ZoneId = ZoneId.systemDefault()): Long? =
-    timestampIso?.let { iso ->
-        runCatching { LocalDateTime.parse(iso).atZone(zone).toInstant().toEpochMilli() }.getOrNull()
-    }
+    parseTimestampOrNull(timestampIso)?.atZone(zone)?.toInstant()?.toEpochMilli()

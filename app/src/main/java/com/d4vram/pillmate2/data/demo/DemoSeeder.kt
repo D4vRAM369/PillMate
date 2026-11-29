@@ -40,16 +40,14 @@ suspend fun seedDemoIfNeeded(
         repository.seedDemo(DemoData.build(LocalDateTime.now(), names))
     }
     // Demo stock: on Seed always; on FinishOnly only if the earlier run did not get to it.
-    val hasDemoStock = action == SeedAction.FinishOnly &&
-        stockStore.items.first().containsKey(DEMO_IBUPROFEN_ID)
-    if (!hasDemoStock) {
-        try {
-            stockStore.setStock(DEMO_IBUPROFEN_ID, 12.0, 5.0)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            android.util.Log.e("DemoSeeder", "Demo stock failed", e)
-        }
+    try {
+        val hasDemoStock = action == SeedAction.FinishOnly &&
+            stockStore.items.first().containsKey(DEMO_IBUPROFEN_ID)
+        if (!hasDemoStock) stockStore.setStock(DEMO_IBUPROFEN_ID, 12.0, 5.0)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.e("DemoSeeder", "Demo stock failed", e)
     }
     // FinishOnly: a previous run died after inserting rows; just complete slots and flag.
     themeManager.setQuickTakeMedication(0, DEMO_IBUPROFEN_ID)
