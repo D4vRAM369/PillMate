@@ -153,6 +153,7 @@
     <string name="med_form_reminders">Activar recordatorios</string>
     <string name="med_form_reminders_hint">Recibir notificación a la hora programada</string>
     <string name="med_form_add_time">+ Añadir hora</string>
+    <string name="med_form_remove_time">Quitar hora %1$s</string>
     <string name="med_form_need_time">Añade al menos una hora</string>
     <string name="med_form_hour">Hora</string>
     <string name="med_form_minute">Minuto</string>

@@ -544,7 +544,7 @@ fun AddEditMedicationScreen(
                                 trailingIcon = {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.action_close),
+                                        contentDescription = stringResource(R.string.med_form_remove_time, "%02d:%02d".format(time.first, time.second)),
                                         modifier = Modifier.size(InputChipDefaults.IconSize)
                                     )
                                 }

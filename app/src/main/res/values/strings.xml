@@ -155,6 +155,7 @@
     <string name="med_form_reminders">Turn on reminders</string>
     <string name="med_form_reminders_hint">Get a notification at the scheduled time</string>
     <string name="med_form_add_time">+ Add time</string>
+    <string name="med_form_remove_time">Remove time %1$s</string>
     <string name="med_form_need_time">Add at least one time</string>
     <string name="med_form_hour">Hour</string>
     <string name="med_form_minute">Minute</string>
