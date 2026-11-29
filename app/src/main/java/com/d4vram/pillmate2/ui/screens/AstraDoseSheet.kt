@@ -36,7 +36,8 @@ internal fun AstraDoseSheet(
     onConfirm: (Double, LocalDateTime?) -> Unit,
     error: String? = null,
     family: List<Medication> = emptyList(),
-    onSelectMedication: (Medication) -> Unit = {}
+    onSelectMedication: (Medication) -> Unit = {},
+    onChangeSlot: (() -> Unit)? = null
 ) {
     // El texto del campo es la única fuente de verdad; la cantidad se deriva de él (null = no válida).
     var quantityText by rememberSaveable(medication.id) { mutableStateOf(formatQuantity(1.0)) }
@@ -85,6 +86,9 @@ internal fun AstraDoseSheet(
                     quantity == null -> stringResource(R.string.dose_quantity_invalid)
                     else -> pluralStringResource(R.plurals.dose_log_units, if (quantity == 1.0) 1 else 2, formatQuantity(quantity))
                 })
+            }
+            onChangeSlot?.let { change ->
+                OutlinedButton(onClick = change, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dose_sheet_change_slot)) }
             }
             TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
         }

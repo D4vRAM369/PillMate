@@ -79,7 +79,7 @@ class AstraHomeTest {
 
     @Test fun allFourEmptySlotsCanBeConfigured() {
         var slot = -1
-        compose.setContent { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { QuickTapPulseBar(List(4) { null }, false, {}, {}, { slot = it }) } } }
+        compose.setContent { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) { QuickTapPulseBar(List(4) { null }, false, {}, { _, _ -> }, { slot = it }) } } }
         for (index in 0..3) {
             compose.onNodeWithContentDescription(
                 context.getString(R.string.quick_take_configure_quick, index + 1)

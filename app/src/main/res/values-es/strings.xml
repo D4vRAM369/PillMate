@@ -861,4 +861,5 @@
     <string name="archived_toast_restored">%1$s vuelve a tu lista</string>
     <string name="archived_option_history">Mostrar en Historial</string>
     <string name="archived_option_badge">Mostrar contador en el icono</string>
+    <string name="dose_sheet_change_slot">Cambiar medicamento de esta casilla</string>
 </resources>

@@ -863,4 +863,5 @@
     <string name="archived_toast_restored">%1$s is back in your list</string>
     <string name="archived_option_history">Show in History</string>
     <string name="archived_option_badge">Show count on the icon</string>
+    <string name="dose_sheet_change_slot">Change this slot\'s medication</string>
 </resources>

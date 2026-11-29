@@ -69,6 +69,7 @@ internal fun AstraHomeScreen(
     var search by rememberSaveable { mutableStateOf(false) }
     var configuring by remember { mutableStateOf<Int?>(null) }
     var adjusting by remember { mutableStateOf<Medication?>(null) }
+    var adjustingSlot by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val filtered = medications.filter { it.name.contains(query, true) || it.dose.contains(query, true) }
@@ -98,6 +99,7 @@ internal fun AstraHomeScreen(
                 return@launch
             }
             adjusting = null
+            adjustingSlot = null
             busy = false
             launch { refreshWidget() }
             if (snackbar.showSnackbar(context.getString(R.string.dose_logged), context.getString(R.string.action_undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
@@ -134,7 +136,7 @@ internal fun AstraHomeScreen(
                 Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium)
-                    QuickTapPulseBar(slots, busy, { record(it.id, 1.0, null) }, { error = null; adjusting = it }, { configuring = it },
+                    QuickTapPulseBar(slots, busy, { record(it.id, 1.0, null) }, { slot, med -> error = null; adjusting = med; adjustingSlot = slot }, { configuring = it },
                         lastTakes = history.groupBy { it.medicationId }.mapValues { (_, entries) -> entries.maxOf { it.timestamp } })
                 }
             }
@@ -184,5 +186,6 @@ internal fun AstraHomeScreen(
             scope.launch { themeManager.setQuickTakeMedication(slot, id); refreshWidget() }; configuring = null
         }, { scope.launch { themeManager.setQuickTakeMedication(slot, null); refreshWidget() }; configuring = null }, { configuring = null })
     }
-    adjusting?.let { medication -> AstraDoseSheet(medication, busy, { adjusting = null }, { quantity, time -> record(medication.id, quantity, time) }, error) }
+    adjusting?.let { medication -> AstraDoseSheet(medication, busy, { adjusting = null; adjustingSlot = null }, { quantity, time -> record(medication.id, quantity, time) }, error,
+        onChangeSlot = adjustingSlot?.let { slot -> { adjusting = null; adjustingSlot = null; configuring = slot } }) }
 }
