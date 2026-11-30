@@ -80,7 +80,7 @@ import java.time.LocalDateTime
  * con una demo viva (se puede tocar) en vez de con una ilustración estática.
  */
 @Composable
-fun MainOnboardingScreen(demoLoaded: Boolean, onFinish: () -> Unit) {
+fun MainOnboardingScreen(demoLoaded: Boolean, onFinish: () -> Unit, onStartEmpty: () -> Unit = onFinish) {
     // La página de datos de ejemplo sale siempre (también al volver a ver la introducción);
     // su texto cambia según haya demo cargada o ya se quitara.
     val pageCount = 5
@@ -172,6 +172,12 @@ fun MainOnboardingScreen(demoLoaded: Boolean, onFinish: () -> Unit) {
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Text(stringResource(if (isLast) R.string.onboarding_start else R.string.onboarding_next))
+            }
+            // Última página con demo cargada: salir ya sin los datos de ejemplo
+            if (isLast && demoLoaded) {
+                TextButton(onClick = onStartEmpty, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.onboarding_start_empty))
+                }
             }
         }
     }

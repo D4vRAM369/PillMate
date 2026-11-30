@@ -121,6 +121,19 @@ fun PillMateNavigation(
                 coroutineScope.launch {
                     onboardingManager.completeMainOnboarding()
                 }
+            },
+            onStartEmpty = {
+                coroutineScope.launch {
+                    // Si quitar la demo falla, se entra igual: queda el chip de Inicio para reintentar
+                    try {
+                        com.d4vram.pillmate2.data.demo.removeDemoData(context, repository, themeManager)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.e("PillMateNavigation", "Demo removal failed", e)
+                    }
+                    onboardingManager.completeMainOnboarding()
+                }
             }
         )
         return
