@@ -1,6 +1,7 @@
 - Optional stock: turn it on in Settings to count units left and get a low-stock notice.
 - Several reminder times per medication.
 - New installs start with sample data, removable with one tap (or skip it on the last intro page).
+- Per-medication "Count decimals": − and + step by 1 or by 0.25.
 - Undo after logging a dose in the Classic style.
 - Change the medication of a filled quick-take slot in Rhythm.
 - Clearer card borders in Material You and other UI fixes.
