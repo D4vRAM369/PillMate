@@ -116,7 +116,7 @@ fun PillMateNavigation(
         if (!demoChecked) return
         val onboardingMedications by repository.medications.collectAsState()
         MainOnboardingScreen(
-            showDemoPage = onboardingMedications.any { isDemoId(it.id) },
+            demoLoaded = onboardingMedications.any { isDemoId(it.id) },
             onFinish = {
                 coroutineScope.launch {
                     onboardingManager.completeMainOnboarding()

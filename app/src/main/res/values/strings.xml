@@ -872,6 +872,8 @@
     <string name="onboarding_demo_eyebrow">Sample data</string>
     <string name="onboarding_demo_title">What you\'ll see is simulated</string>
     <string name="onboarding_demo_body">PillMate starts with sample medications so you can see how it looks. Remove them with one tap on the chip at the top of Home, or in Settings.</string>
+    <string name="onboarding_demo_title_gone">Sample data is off</string>
+    <string name="onboarding_demo_body_gone">New installs start with sample medications so you can see how PillMate looks. You don\'t have any right now: everything you see is yours.</string>
     <string name="demo_chip_remove">Remove sample data</string>
     <string name="demo_removed">Sample data removed</string>
     <string name="settings_remove_demo_desc">Deletes only the sample medications and their intakes</string>

@@ -870,6 +870,8 @@
     <string name="onboarding_demo_eyebrow">Datos de ejemplo</string>
     <string name="onboarding_demo_title">Lo que vas a ver es simulado</string>
     <string name="onboarding_demo_body">PillMate empieza con medicamentos de ejemplo para que veas cómo se ve. Quítalos con un toque en el chip de arriba en Inicio, o en Ajustes.</string>
+    <string name="onboarding_demo_title_gone">Los datos de ejemplo ya no están</string>
+    <string name="onboarding_demo_body_gone">Una instalación nueva empieza con medicamentos de ejemplo para ver cómo se ve PillMate. Ahora no tienes ninguno: todo lo que ves es tuyo.</string>
     <string name="demo_chip_remove">Quitar datos de ejemplo</string>
     <string name="demo_removed">Datos de ejemplo quitados</string>
     <string name="settings_remove_demo_desc">Borra solo los medicamentos de ejemplo y sus tomas</string>
