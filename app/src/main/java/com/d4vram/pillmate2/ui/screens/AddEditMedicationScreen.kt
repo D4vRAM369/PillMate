@@ -516,7 +516,8 @@ fun AddEditMedicationScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    // weight: el texto largo salta de línea en vez de meterse bajo el interruptor
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(
                             text = stringResource(R.string.med_form_reminders),
                             style = MaterialTheme.typography.titleSmall,
