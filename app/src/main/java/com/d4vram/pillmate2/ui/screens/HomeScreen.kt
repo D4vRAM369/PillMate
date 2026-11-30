@@ -151,6 +151,45 @@ fun HomeScreen(
     var selectedHistoryEntry by remember { mutableStateOf<HistoryEntry?>(null) }
 
     val listState = rememberLazyListState()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+
+    // Igual que Ritmo: guarda, refresca el widget y ofrece «Deshacer» sobre esa toma concreta
+    fun record(id: String, quantity: Double, timestamp: java.time.LocalDateTime?) {
+        val appContext = context.applicationContext
+        scope.launch {
+            val entryId = try {
+                repository.recordMedicationTaken(id, quantity, timestamp)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                null
+            }
+            if (entryId == null) {
+                snackbar.showSnackbar(appContext.getString(R.string.dose_error_save))
+                return@launch
+            }
+            launch { runCatching { QuickTakeWidget().updateAll(appContext) } }
+            val result = snackbar.showSnackbar(
+                appContext.getString(R.string.dose_logged),
+                appContext.getString(R.string.action_undo),
+                duration = androidx.compose.material3.SnackbarDuration.Long
+            )
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                val undone = try {
+                    repository.undoMedicationTaken(entryId)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    snackbar.showSnackbar(appContext.getString(R.string.dose_error_undo))
+                    return@launch
+                }
+                if (undone) {
+                    launch { runCatching { QuickTakeWidget().updateAll(appContext) } }
+                    snackbar.showSnackbar(appContext.getString(R.string.dose_undone))
+                } else snackbar.showSnackbar(appContext.getString(R.string.dose_gone))
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -201,12 +240,7 @@ fun HomeScreen(
                     QuickTakeSection(
                         slots = quickTakeSlots,
                         availableMedications = medications,
-                        onQuickTake = { medicationId ->
-                            repository.takeMedication(medicationId, quantity = 1.0, customTimestamp = null)
-                            scope.launch {
-                                QuickTakeWidget().updateAll(context.applicationContext)
-                            }
-                        },
+                        onQuickTake = { medicationId -> record(medicationId, 1.0, null) },
                         onAssignMedication = { slotIndex, medicationId ->
                             scope.launch {
                                 themeManager.setQuickTakeMedication(slotIndex, medicationId)
@@ -258,9 +292,7 @@ fun HomeScreen(
                         medication = medication,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = ::record,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
                         modifier = Modifier.padding(horizontal = 24.dp),
@@ -273,9 +305,7 @@ fun HomeScreen(
                         medications = filteredMedications,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = ::record,
                         onAddMedication = onAddMedication,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
@@ -337,6 +367,12 @@ fun HomeScreen(
                 }
             )
         }
+
+        // Encima de la barra de navegación (el Spacer de 100 dp al final de la lista es su hueco)
+        androidx.compose.material3.SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)
+        )
     }
 }
 
