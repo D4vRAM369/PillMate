@@ -46,7 +46,7 @@ Three principles guide the app:
 2. **Logging takes one tap.** If logging is slower than skipping it, people will skip it.
 3. **It describes, it does not judge.** It shows what you logged. It does not score adherence, set goals, or give advice.
 
-> **Status:** `2.1.0`, available on [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) and in [Releases](https://github.com/D4vRAM369/PillMate/releases/latest). It is used daily, but has only been tested on a small number of devices. If something breaks, please open an issue. PillMate is not on Google Play.
+> **Status:** `2.1.0`, available on [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) and in [Releases](https://github.com/D4vRAM369/PillMate/releases/latest). It is used daily, but has only been tested on a small number of devices. If something breaks, please open an issue. PillMate is not on Google Play. What changed in each version: [Changelog](CHANGELOG.md).
 
 ## Features
 
