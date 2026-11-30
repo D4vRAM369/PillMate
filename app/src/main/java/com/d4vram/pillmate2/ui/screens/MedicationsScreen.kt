@@ -57,6 +57,7 @@ fun MedicationsScreen(
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     val context = androidx.compose.ui.platform.LocalContext.current
+    val stock = com.d4vram.pillmate2.ui.components.rememberVisibleStock()
     val filteredMedications = remember(medications, searchQuery) {
         if (searchQuery.isBlank()) medications
         else medications.filter {
@@ -67,7 +68,11 @@ fun MedicationsScreen(
         }
     }
 
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val record = com.d4vram.pillmate2.ui.components.rememberDoseRecorder(repository, snackbar)
+
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         topBar = {
             Column {
                 TopAppBar(
@@ -177,11 +182,10 @@ fun MedicationsScreen(
                         medication = medication,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = record,
                         onEditMedication = onEditMedication,
-                        onDeleteMedication = onDeleteMedication
+                        onDeleteMedication = onDeleteMedication,
+                        stock = stock[medication.id]
                     )
                 }
                 item { Spacer(modifier = Modifier.height(80.dp)) }
@@ -201,9 +205,7 @@ fun MedicationsScreen(
                         medications = filteredMedications,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = record,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
                         onAddMedication = onAddMedication,
@@ -212,7 +214,8 @@ fun MedicationsScreen(
                         },
                         dragEnabled = searchQuery.isBlank(),
                         parentListState = gridListState,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        stock = stock
                     )
                 }
                 item { Spacer(modifier = Modifier.height(80.dp)) }

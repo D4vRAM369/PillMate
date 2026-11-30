@@ -1,6 +1,9 @@
 package com.d4vram.pillmate2.data
 
 import android.content.Context
+import com.d4vram.pillmate2.data.stock.StockSnapshot
+import com.d4vram.pillmate2.data.stock.StockSnapshotCodec
+import com.d4vram.pillmate2.data.stock.isEmpty
 import com.d4vram.pillmate2.model.Medication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,7 +50,8 @@ object BackupZipManager {
         context: Context,
         medications: List<Medication>,
         history: List<com.d4vram.pillmate2.model.HistoryEntry>,
-        outputZipFile: File
+        outputZipFile: File,
+        stock: StockSnapshot? = null
     ): File = withContext(Dispatchers.IO) {
         // Crear directorio temporal para construir el backup
         val tempDir = File(context.cacheDir, "backup_temp_${System.currentTimeMillis()}")
@@ -58,6 +62,11 @@ object BackupZipManager {
             val csvContent = CsvUtils.buildCsv(medications, history)
             val csvFile = File(tempDir, CSV_FILENAME)
             csvFile.writeText(csvContent)
+
+            // 1.5. Stock opcional (stock.json); las versiones antiguas lo ignoran
+            val stockFile = if (stock != null && !stock.isEmpty()) {
+                File(tempDir, StockSnapshotCodec.FILENAME).also { it.writeText(StockSnapshotCodec.encode(stock)) }
+            } else null
 
             // 2. Copiar fotos de medicamentos
             val photosDir = File(tempDir, PHOTOS_DIR)
@@ -96,6 +105,7 @@ object BackupZipManager {
 
             // Añadir CSV al ZIP
             zipFile.addFile(csvFile, zipParams)
+            stockFile?.let { zipFile.addFile(it, zipParams) }
 
             // Añadir carpeta de fotos si hay alguna
             if (photoCopiedCount > 0) {
@@ -128,7 +138,8 @@ object BackupZipManager {
         medications: List<Medication>,
         history: List<com.d4vram.pillmate2.model.HistoryEntry>,
         outputZipFile: File,
-        password: String
+        password: String,
+        stock: StockSnapshot? = null
     ): File = withContext(Dispatchers.IO) {
         // Crear directorio temporal para construir el backup
         val tempDir = File(context.cacheDir, "backup_temp_${System.currentTimeMillis()}")
@@ -139,6 +150,11 @@ object BackupZipManager {
             val csvContent = CsvUtils.buildCsv(medications, history)
             val csvFile = File(tempDir, CSV_FILENAME)
             csvFile.writeText(csvContent)
+
+            // 1.5. Stock opcional (stock.json); las versiones antiguas lo ignoran
+            val stockFile = if (stock != null && !stock.isEmpty()) {
+                File(tempDir, StockSnapshotCodec.FILENAME).also { it.writeText(StockSnapshotCodec.encode(stock)) }
+            } else null
 
             // 2. Copiar fotos de medicamentos
             val photosDir = File(tempDir, PHOTOS_DIR)
@@ -181,6 +197,7 @@ object BackupZipManager {
 
             // Añadir CSV al ZIP cifrado
             zipFile.addFile(csvFile, zipParams)
+            stockFile?.let { zipFile.addFile(it, zipParams) }
 
             // Añadir carpeta de fotos si hay alguna
             if (photoCopiedCount > 0) {
@@ -288,7 +305,17 @@ object BackupZipManager {
                 }
             }
 
-            ParsedBackup(medicationsWithPhotos, historyWithAudios)
+            // 7. Stock opcional: ausente (2.0.2) o corrupto = sin stock, sin error
+            val stockFile = File(tempExtractDir, StockSnapshotCodec.FILENAME)
+            val stock = if (stockFile.isFile) {
+                try {
+                    StockSnapshotCodec.decode(stockFile.readText())
+                } catch (e: java.io.IOException) {
+                    null
+                }
+            } else null
+
+            ParsedBackup(medicationsWithPhotos, historyWithAudios, stock)
         } finally {
             // Limpiar directorio temporal
             tempExtractDir.deleteRecursively()
@@ -297,6 +324,7 @@ object BackupZipManager {
 
     data class ParsedBackup(
         val medications: List<Medication>,
-        val history: List<com.d4vram.pillmate2.model.HistoryEntry>
+        val history: List<com.d4vram.pillmate2.model.HistoryEntry>,
+        val stock: StockSnapshot? = null
     )
 }

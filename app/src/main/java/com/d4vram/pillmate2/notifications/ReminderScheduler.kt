@@ -61,18 +61,15 @@ object ReminderScheduler {
             return
         }
 
-        // Parsear hora (formato "HH:mm")
-        val timeParts = scheduleTime.split(":")
-        if (timeParts.size != 2) {
+        // Varias horas ("08:00|14:30"): una sola alarma con la siguiente de todas
+        val times = ReminderTimes.parse(scheduleTime)
+        if (times.isEmpty()) {
             Log.e(TAG, "Formato de hora inválido: $scheduleTime")
             return
         }
 
-        val hour = timeParts[0].toIntOrNull() ?: return
-        val minute = timeParts[1].toIntOrNull() ?: return
-
         // Calcular próximo disparo
-        val triggerTime = calculateNextTriggerTime(hour, minute, medication.scheduleDays)
+        val triggerTime = ReminderTimes.nextTrigger(times, medication.scheduleDays, Calendar.getInstance())
         if (triggerTime == null) {
             Log.d(TAG, "No hay próximo día válido para ${medication.name}")
             return
@@ -178,70 +175,5 @@ object ReminderScheduler {
             .forEach { entity -> scheduleReminder(context, entity.toDomain()) }
 
         Log.d(TAG, "Reprogramados ${medications.count { it.reminderEnabled }} recordatorios")
-    }
-
-    /**
-     * Calcula el próximo momento en que debe dispararse la alarma.
-     *
-     * @param hour Hora del día (0-23)
-     * @param minute Minuto (0-59)
-     * @param scheduleDays Días de la semana ("L", "M", "X", "J", "V", "S", "D")
-     * @return Timestamp en milisegundos, o null si no hay día válido
-     */
-    private fun calculateNextTriggerTime(
-        hour: Int,
-        minute: Int,
-        scheduleDays: List<String>
-    ): Long? {
-        val now = Calendar.getInstance()
-        val targetTime = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        // Si no hay días específicos, programar para hoy o mañana
-        if (scheduleDays.isEmpty()) {
-            if (targetTime.before(now)) {
-                targetTime.add(Calendar.DAY_OF_YEAR, 1)
-            }
-            return targetTime.timeInMillis
-        }
-
-        // Buscar el próximo día válido
-        val dayMapping = mapOf(
-            "L" to Calendar.MONDAY,
-            "M" to Calendar.TUESDAY,
-            "X" to Calendar.WEDNESDAY,
-            "J" to Calendar.THURSDAY,
-            "V" to Calendar.FRIDAY,
-            "S" to Calendar.SATURDAY,
-            "D" to Calendar.SUNDAY
-        )
-
-        val validDays = scheduleDays.mapNotNull { dayMapping[it] }.toSet()
-        if (validDays.isEmpty()) return null
-
-        // Buscar hasta 7 días adelante
-        for (daysAhead in 0..7) {
-            val candidate = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, daysAhead)
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            val dayOfWeek = candidate.get(Calendar.DAY_OF_WEEK)
-            val isValidDay = dayOfWeek in validDays
-            val isInFuture = candidate.after(now)
-
-            if (isValidDay && isInFuture) {
-                return candidate.timeInMillis
-            }
-        }
-
-        return null
     }
 }

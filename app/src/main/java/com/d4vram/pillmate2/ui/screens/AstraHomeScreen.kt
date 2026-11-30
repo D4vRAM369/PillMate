@@ -37,6 +37,9 @@ import com.d4vram.pillmate2.ui.timeline.dailyRhythmEntries
 import com.d4vram.pillmate2.ui.theme.ChipCountPeriod
 import com.d4vram.pillmate2.ui.theme.ThemeManager
 import com.d4vram.pillmate2.widget.QuickTakeWidget
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.removeDemoDataSafely
+import com.d4vram.pillmate2.ui.components.DemoDataChip
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -63,12 +66,14 @@ internal fun AstraHomeScreen(
     val listView by themeManager.isListView.collectAsState(initial = false)
     val period by themeManager.chipCountPeriod.collectAsState(initial = ChipCountPeriod.Total)
     val ids by themeManager.quickTakeMedicationIds.collectAsState(initial = List(4) { null })
+    val stock = com.d4vram.pillmate2.ui.components.rememberVisibleStock()
     val medications = remember(raw, sort) { repository.applySorting(raw, sort) }
     val slots = List(4) { index -> medications.firstOrNull { it.id == ids.getOrNull(index) } }
     var query by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf(false) }
     var configuring by remember { mutableStateOf<Int?>(null) }
     var adjusting by remember { mutableStateOf<Medication?>(null) }
+    var adjustingSlot by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val filtered = medications.filter { it.name.contains(query, true) || it.dose.contains(query, true) }
@@ -98,6 +103,7 @@ internal fun AstraHomeScreen(
                 return@launch
             }
             adjusting = null
+            adjustingSlot = null
             busy = false
             launch { refreshWidget() }
             if (snackbar.showSnackbar(context.getString(R.string.dose_logged), context.getString(R.string.action_undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
@@ -125,6 +131,14 @@ internal fun AstraHomeScreen(
                         IconButton(onClick = { search = !search; if (!search) query = "" }) { Icon(Icons.Default.Search, stringResource(R.string.action_search)) }
                         FilledIconButton(onClick = onAddMedication) { Icon(Icons.Default.Add, stringResource(R.string.action_add_medication)) }
                     }
+                    if (allMedications.any { isDemoId(it.id) }) {
+                        DemoDataChip(onRemove = {
+                            scope.launch {
+                                if (removeDemoDataSafely(context, repository, themeManager))
+                                    android.widget.Toast.makeText(context, R.string.demo_removed, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        })
+                    }
                     if (search) OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
                         placeholder = { Text(stringResource(R.string.home_search_placeholder)) }, modifier = Modifier.fillMaxWidth(),
                         trailingIcon = { IconButton(onClick = { search = false; query = "" }) { Icon(Icons.Default.Close, stringResource(R.string.history_search_close)) } })
@@ -134,7 +148,7 @@ internal fun AstraHomeScreen(
                 Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium)
-                    QuickTapPulseBar(slots, busy, { record(it.id, 1.0, null) }, { error = null; adjusting = it }, { configuring = it },
+                    QuickTapPulseBar(slots, busy, { record(it.id, 1.0, null) }, { slot, med -> error = null; adjusting = med; adjustingSlot = slot }, { configuring = it },
                         lastTakes = history.groupBy { it.medicationId }.mapValues { (_, entries) -> entries.maxOf { it.timestamp } })
                 }
             }
@@ -168,13 +182,13 @@ internal fun AstraHomeScreen(
                 item { EmptyMedicationState(query.isNotBlank(), { if (query.isNotBlank()) query = "" else onAddMedication() }, Modifier.padding(horizontal = 24.dp)) }
             } else if (listView) {
                 items(filtered, key = { it.id }) { medication ->
-                    MedicationListItem(medication, repository, period, ::record, onEditMedication, onDeleteMedication, Modifier.padding(horizontal = 24.dp), busy = busy)
+                    MedicationListItem(medication, repository, period, ::record, onEditMedication, onDeleteMedication, Modifier.padding(horizontal = 24.dp), busy = busy, stock = stock[medication.id])
                 }
             } else {
                 item {
                     ReorderableMedicationGrid(filtered, repository, period, ::record, onEditMedication, onDeleteMedication, onAddMedication,
                         { from, to -> if (sort == SortMode.MANUAL && query.isBlank()) repository.reorderMedications(from, to) },
-                        dragEnabled = sort == SortMode.MANUAL && query.isBlank(), parentListState = listState, modifier = Modifier.padding(horizontal = 24.dp), busy = busy)
+                        dragEnabled = sort == SortMode.MANUAL && query.isBlank(), parentListState = listState, modifier = Modifier.padding(horizontal = 24.dp), busy = busy, stock = stock)
                 }
             }
         }
@@ -184,5 +198,6 @@ internal fun AstraHomeScreen(
             scope.launch { themeManager.setQuickTakeMedication(slot, id); refreshWidget() }; configuring = null
         }, { scope.launch { themeManager.setQuickTakeMedication(slot, null); refreshWidget() }; configuring = null }, { configuring = null })
     }
-    adjusting?.let { medication -> AstraDoseSheet(medication, busy, { adjusting = null }, { quantity, time -> record(medication.id, quantity, time) }, error) }
+    adjusting?.let { medication -> AstraDoseSheet(medication, busy, { adjusting = null; adjustingSlot = null }, { quantity, time -> record(medication.id, quantity, time) }, error,
+        onChangeSlot = adjustingSlot?.let { slot -> { adjusting = null; adjustingSlot = null; configuring = slot } }) }
 }

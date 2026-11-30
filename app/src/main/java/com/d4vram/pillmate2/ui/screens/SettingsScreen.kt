@@ -1,5 +1,7 @@
 package com.d4vram.pillmate2.ui.screens
 
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.removeDemoDataSafely
 import androidx.compose.ui.res.pluralStringResource
 import com.d4vram.pillmate2.R
 import androidx.compose.ui.res.stringResource
@@ -42,6 +44,7 @@ import com.d4vram.pillmate2.data.BackupZipManager
 import com.d4vram.pillmate2.data.BackupImportError
 import com.d4vram.pillmate2.data.BackupImportException
 import com.d4vram.pillmate2.data.CsvUtils
+import com.d4vram.pillmate2.data.stock.filterTo
 import com.d4vram.pillmate2.data.CsvImportError
 import com.d4vram.pillmate2.data.CsvImportException
 import com.d4vram.pillmate2.ui.security.SecurityManager
@@ -107,6 +110,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val stockStore = remember { com.d4vram.pillmate2.data.stock.StockStore(context) }
+    val stockEnabled by stockStore.enabled.collectAsState(initial = false)
     val isDarkMode by themeManager.isDarkMode.collectAsState(initial = false)
     val selectedAppLanguage = appLanguageOptionForTag(
         AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -131,6 +136,8 @@ fun SettingsScreen(
     val sortMode by themeManager.sortMode.collectAsState(initial = SortMode.MANUAL)
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
+    val allMedicationsForDemo by repository.medications.collectAsState()
+    val hasDemoData = allMedicationsForDemo.any { isDemoId(it.id) }
     var showUiDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -500,6 +507,14 @@ fun SettingsScreen(
                         icon = Icons.AutoMirrored.Filled.Sort,
                         onClick = { showSortModeDialog = true }
                     )
+                    SettingsItem(
+                        title = stringResource(R.string.settings_stock_tracking),
+                        description = stringResource(R.string.settings_stock_tracking_desc),
+                        icon = Icons.Default.Inventory2,
+                        hasSwitch = true,
+                        checked = stockEnabled,
+                        onCheckedChange = { scope.launch { stockStore.setEnabled(it) } }
+                    )
                 }
             }
 
@@ -812,6 +827,21 @@ fun SettingsScreen(
                             csvImportLauncher.launch("*/*")
                         }
                     )
+
+                    // Quitar solo los datos de ejemplo
+                    if (hasDemoData) {
+                        SettingsItem(
+                            title = stringResource(R.string.demo_chip_remove),
+                            description = stringResource(R.string.settings_remove_demo_desc),
+                            icon = Icons.Default.Close,
+                            onClick = {
+                                scope.launch {
+                                    if (removeDemoDataSafely(context.applicationContext, repository, themeManager))
+                                        snackbarMessage = context.getString(R.string.demo_removed)
+                                }
+                            }
+                        )
+                    }
 
                     // 🗑️ Limpiar todos los datos
                     SettingsItem(
@@ -1305,6 +1335,7 @@ fun SettingsScreen(
                     try {
                         val medications = repository.getMedicationsSnapshot()
                         val history = repository.getHistorySnapshot()
+                        val stockSnapshot = stockStore.snapshotOrNull()
                         val directory = context.getExternalFilesDir("exports") ?: context.filesDir
                         if (!directory.exists()) directory.mkdirs()
                         val timestamp = System.currentTimeMillis()
@@ -1312,11 +1343,11 @@ fun SettingsScreen(
 
                         if (password != null) {
                             // Exportar con cifrado AES-256
-                            BackupZipManager.createEncryptedBackupZip(context, medications, history, file, password)
+                            BackupZipManager.createEncryptedBackupZip(context, medications, history, file, password, stockSnapshot)
                             snackbarMessage = context.getString(R.string.settings_backup_encrypted_exported, file.name)
                         } else {
                             // Exportar sin cifrar
-                            BackupZipManager.createBackupZip(context, medications, history, file)
+                            BackupZipManager.createBackupZip(context, medications, history, file, stockSnapshot)
                             snackbarMessage = context.getString(R.string.settings_backup_exported, file.name)
                         }
 
@@ -1378,6 +1409,17 @@ fun SettingsScreen(
                         val medications = parsed?.medications ?: restore.medications
                         val history = parsed?.history ?: restore.history
                         repository.replaceAllData(medications, history)
+                        // Stock is secondary: a failure here must not undo or fail the restore.
+                        // CSV import has no parsed backup, so stock ends up empty.
+                        try {
+                            stockStore.replaceAll(
+                                parsed?.stock?.filterTo(medications.map { it.id }.toSet())
+                            )
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            android.util.Log.w("SettingsScreen", "Stock restore failed", e)
+                        }
                         snackbarMessage = context.getString(R.string.settings_data_restored)
                     } catch (e: Exception) {
                         snackbarMessage = context.getString(

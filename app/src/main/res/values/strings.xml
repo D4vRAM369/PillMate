@@ -154,6 +154,9 @@
     <string name="med_form_schedule_hint">Set the time and how often you take it</string>
     <string name="med_form_reminders">Turn on reminders</string>
     <string name="med_form_reminders_hint">Get a notification at the scheduled time</string>
+    <string name="med_form_add_time">+ Add time</string>
+    <string name="med_form_remove_time">Remove time %1$s</string>
+    <string name="med_form_need_time">Add at least one time</string>
     <string name="med_form_hour">Hour</string>
     <string name="med_form_minute">Minute</string>
     <string name="med_form_days">Days</string>
@@ -230,6 +233,7 @@
     <string name="dose_quantity_invalid">Enter a valid amount</string>
     <string name="dose_sheet_decrease">Decrease quantity</string>
     <string name="dose_sheet_increase">Increase quantity</string>
+    <string name="dose_sheet_count_decimals">Count decimals</string>
     <string name="dose_now">Now</string>
     <string name="dose_change_datetime">Change date and time</string>
     <string name="dose_future_error">Pick a time that has already passed.</string>
@@ -863,4 +867,29 @@
     <string name="archived_toast_restored">%1$s is back in your list</string>
     <string name="archived_option_history">Show in History</string>
     <string name="archived_option_badge">Show count on the icon</string>
+    <string name="dose_sheet_change_slot">Change this slot\'s medication</string>
+
+    <!-- Demo mode -->
+    <string name="onboarding_demo_eyebrow">Sample data</string>
+    <string name="onboarding_demo_title">What you\'ll see is simulated</string>
+    <string name="onboarding_demo_body">PillMate starts with sample medications so you can see how it looks. Remove them with one tap on the chip at the top of Home, or in Settings.</string>
+    <string name="onboarding_demo_title_gone">Sample data is off</string>
+    <string name="onboarding_demo_body_gone">New installs start with sample medications so you can see how PillMate looks. You don\'t have any right now: everything you see is yours.</string>
+    <string name="onboarding_start_empty">Start without sample data</string>
+    <string name="demo_chip_remove">Remove sample data</string>
+    <string name="demo_removed">Sample data removed</string>
+    <string name="settings_remove_demo_desc">Deletes only the sample medications and their intakes</string>
+    <string name="demo_name_ibuprofen">Ibuprofen</string>
+    <string name="demo_name_paracetamol">Paracetamol</string>
+    <string name="demo_name_omeprazole">Omeprazole</string>
+    <string name="demo_name_loratadine">Loratadine</string>
+    <string name="notif_channel_stock">Stock</string>
+    <string name="stock_low_notification">%1$s: %2$s left</string>
+    <string name="settings_stock_tracking">Track stock</string>
+    <string name="settings_stock_tracking_desc">Count units left and warn before they run out</string>
+    <string name="stock_units_label">Units (same as you count when logging)</string>
+    <string name="stock_threshold_label">Warn when this many are left</string>
+    <string name="stock_left">%1$s left</string>
+    <string name="stock_empty">Out of stock</string>
+    <string name="stock_invalid">Enter 0 or more</string>
 </resources>

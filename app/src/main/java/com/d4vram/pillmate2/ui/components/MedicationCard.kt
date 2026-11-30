@@ -66,7 +66,8 @@ fun MedicationCard(
     enabled: Boolean = true,
     dragModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    stock: com.d4vram.pillmate2.data.stock.StockItem? = null
 ) {
     // Estado para la animación al hacer click
     var isPressed by remember { mutableStateOf(false) }
@@ -122,6 +123,9 @@ fun MedicationCard(
                 width = 2.dp,
                 color = medication.color  // Color sólido, sin transparencia
             )
+        } else if (com.d4vram.pillmate2.ui.theme.LocalUiStyle.current == com.d4vram.pillmate2.ui.theme.AppUiStyle.MaterialYou) {
+            // Material You: surface ≈ fondo, sin borde la caja no se distingue
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
         } else null
     ) {
         // Efecto de reset de animación
@@ -267,6 +271,8 @@ fun MedicationCard(
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
+
+                StockLabel(stock)
 
                 // Última toma (solo visible si ya se tomó)
                 if (isTakenToday && medication.lastTaken != null) {
@@ -461,6 +467,8 @@ internal fun TakeMedicationDialog(
     // Texto = única fuente de verdad; la cantidad se deriva (null = no válida y no se puede registrar).
     var quantityText by remember { mutableStateOf(formatQuantity(1.0)) }
     val quantity = parseQuantity(quantityText)
+    val (countDecimals, setCountDecimals) = com.d4vram.pillmate2.ui.screens.rememberCountDecimals(selectedMedication.id)
+    val step = com.d4vram.pillmate2.ui.screens.doseStep(countDecimals)
 
     // Estado para el selector de hora
     var useCurrentTime by remember { mutableStateOf(true) }
@@ -644,8 +652,8 @@ internal fun TakeMedicationDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FilledIconButton(
-                            onClick = { quantityText = com.d4vram.pillmate2.ui.screens.stepQuantity(quantity, -0.25) },
-                            enabled = (quantity ?: 0.0) > 0.25,
+                            onClick = { quantityText = com.d4vram.pillmate2.ui.screens.stepQuantity(quantity, -step) },
+                            enabled = (quantity ?: 0.0) > step,
                             modifier = Modifier.size(48.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -663,7 +671,7 @@ internal fun TakeMedicationDialog(
                         )
 
                         FilledIconButton(
-                            onClick = { quantityText = com.d4vram.pillmate2.ui.screens.stepQuantity(quantity, 0.25) },
+                            onClick = { quantityText = com.d4vram.pillmate2.ui.screens.stepQuantity(quantity, step) },
                             enabled = (quantity ?: 0.0) < 999,
                             modifier = Modifier.size(48.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
@@ -674,6 +682,8 @@ internal fun TakeMedicationDialog(
                             Text("+", style = MaterialTheme.typography.headlineSmall)
                         }
                     }
+
+                    com.d4vram.pillmate2.ui.screens.CountDecimalsCheckbox(countDecimals, setCountDecimals)
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),

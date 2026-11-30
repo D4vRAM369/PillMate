@@ -39,8 +39,15 @@ import com.d4vram.pillmate2.data.MedicationRepository
 import com.d4vram.pillmate2.model.Medication
 import com.d4vram.pillmate2.model.MedicationType
 import com.d4vram.pillmate2.ui.components.ImagePickerSection
+import com.d4vram.pillmate2.data.stock.StockMath
+import com.d4vram.pillmate2.data.stock.StockStore
+import com.d4vram.pillmate2.utils.formatQuantity
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import com.d4vram.pillmate2.utils.ImageUtils
 import com.d4vram.pillmate2.notifications.ReminderScheduler
+import com.d4vram.pillmate2.notifications.ReminderTimes
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +76,8 @@ fun AddEditMedicationScreen(
     var dailyGoal by remember { mutableStateOf("1") }
     var hour by remember { mutableStateOf("08") }
     var minute by remember { mutableStateOf("00") }
+    var timeFieldsTouched by remember { mutableStateOf(false) }
+    var reminderTimes by remember { mutableStateOf(listOf<Pair<Int, Int>>()) }
     var selectedDays by remember { mutableStateOf(setOf<String>()) }
     var reminderEnabled by remember { mutableStateOf(false) }
     var existingMedication by remember { mutableStateOf<Medication?>(null) }
@@ -85,6 +94,40 @@ fun AddEditMedicationScreen(
     var otherMedications by remember { mutableStateOf<List<Medication>>(emptyList()) }
     var parentMedicationId by remember { mutableStateOf<String?>(null) }
     var expandedCombine by remember { mutableStateOf(false) }
+
+    // Stock opcional: solo se muestra (y se guarda) si el interruptor de Ajustes está activo
+    val stockStore = remember { StockStore(context) }
+    val stockEnabled by stockStore.enabled.collectAsState(initial = false)
+    var stockUnits by remember { mutableStateOf("") }
+    var stockThreshold by remember { mutableStateOf("5") }
+    var stockLoadedFor by remember { mutableStateOf<String?>(null) }
+    var showStockErrors by remember { mutableStateOf(false) }
+    // Lo guardado al abrir: sirve para llamar a setStock solo si algo cambió
+    var originalStock by remember { mutableStateOf<com.d4vram.pillmate2.data.stock.StockItem?>(null) }
+    val parsedStockUnits = StockMath.parseStockUnits(stockUnits)
+    val parsedStockThreshold = StockMath.parseStockUnits(stockThreshold)
+    // Hora escrita en los campos HH/mm (null si no es válida)
+    val pendingTime: Pair<Int, Int>? = run {
+        val h = hour.trim().toIntOrNull()
+        val m = minute.trim().toIntOrNull()
+        if (h != null && m != null && h in 0..23 && m in 0..59) h to m else null
+    }
+    val needReminderTime = reminderEnabled && reminderTimes.isEmpty() && pendingTime == null
+    val stockUnitsInvalid = stockUnits.isNotBlank() && parsedStockUnits == null
+    val stockThresholdInvalid = parsedStockThreshold == null
+    val stockInvalid = stockEnabled && (stockUnitsInvalid || stockThresholdInvalid)
+
+    LaunchedEffect(medicationId) {
+        if (medicationId != null && stockLoadedFor != medicationId) {
+            val stored = stockStore.items.first()[medicationId]
+            originalStock = stored
+            if (stored != null) {
+                stockUnits = formatQuantity(stored.units)
+                stockThreshold = formatQuantity(stored.threshold)
+            }
+            stockLoadedFor = medicationId
+        }
+    }
 
     LaunchedEffect(medicationId) {
         val allMeds = repository.getMedicationsSnapshot()
@@ -113,13 +156,7 @@ fun AddEditMedicationScreen(
                 dailyGoal = it.dailyGoal.toString()
 
                 // Cargar datos de horario si existen
-                it.scheduleTime?.let { time ->
-                    val parts = time.split(":")
-                    if (parts.size == 2) {
-                        hour = parts[0]
-                        minute = parts[1]
-                    }
-                }
+                reminderTimes = ReminderTimes.parse(it.scheduleTime)
                 selectedDays = it.scheduleDays.toSet()
                 reminderEnabled = it.reminderEnabled
 
@@ -155,7 +192,8 @@ fun AddEditMedicationScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = {
-                    if (name.isNotBlank() && dose.isNotBlank()) {
+                    if (stockInvalid) showStockErrors = true
+                    if (name.isNotBlank() && dose.isNotBlank() && !stockInvalid && !needReminderTime) {
                         // Lo que se guarda no depende del idioma: "Tablet" vuelve a ser "Comprimido".
                         val storedType = MedicationType.toStored(type, existingMedication?.type, context::getString)
                         val baseMedication = existingMedication ?: Medication(
@@ -168,12 +206,10 @@ fun AddEditMedicationScreen(
                             scheduleTime = null,
                             scheduleDays = emptyList()
                         )
-                        // Construir hora en formato HH:mm
-                        val formattedTime = if (hour.isNotBlank() && minute.isNotBlank()) {
-                            "${hour.padStart(2, '0')}:${minute.padStart(2, '0')}"
+                        // Horas en formato "HH:mm|HH:mm"; la que haya escrita en los campos también cuenta
+                        val savedScheduleTime = if (reminderEnabled) {
+                            ReminderTimes.format(ReminderTimes.timesToSave(reminderTimes, pendingTime, timeFieldsTouched))
                         } else null
-
-                        val savedScheduleTime = if (reminderEnabled) formattedTime else null
                         val savedScheduleDays = if (reminderEnabled) selectedDays.toList() else emptyList()
 
                         val medication = baseMedication.copy(
@@ -193,6 +229,26 @@ fun AddEditMedicationScreen(
 
                         // Usar la nueva lógica inteligente de familias
                         repository.saveMedicationWithSmartFamilyLogic(medication, parentMedicationId)
+
+                        // Stock: el id es el que acaba de guardarse; solo se escribe si cambió algo
+                        if (stockEnabled) {
+                            val newUnits = parsedStockUnits
+                            val newThreshold = parsedStockThreshold ?: 5.0
+                            val old = originalStock
+                            val changed = if (newUnits == null) old != null
+                            else old == null || old.units != newUnits || old.threshold != newThreshold
+                            if (changed) {
+                                // UNDISPATCHED + NonCancellable: sobrevive a salir de la pantalla justo después
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    withContext(NonCancellable) {
+                                        // El medicamento ya está guardado: un fallo del stock no debe cerrar la app
+                                        com.d4vram.pillmate2.data.stock.runStockSafely({ android.util.Log.e("AddEditMedication", "Stock not saved", it) }) {
+                                            stockStore.setStock(medication.id, newUnits, if (newUnits == null) 5.0 else newThreshold)
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         // Programar o cancelar recordatorio según configuración
                         if (medication.reminderEnabled) {
@@ -463,7 +519,8 @@ fun AddEditMedicationScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    // weight: el texto largo salta de línea en vez de meterse bajo el interruptor
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text(
                             text = stringResource(R.string.med_form_reminders),
                             style = MaterialTheme.typography.titleSmall,
@@ -481,13 +538,39 @@ fun AddEditMedicationScreen(
                     )
                 }
 
+                if (reminderEnabled && reminderTimes.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(reminderTimes) { time ->
+                            InputChip(
+                                selected = false,
+                                onClick = { reminderTimes = reminderTimes - time },
+                                label = { Text("%02d:%02d".format(time.first, time.second)) },
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.med_form_remove_time, "%02d:%02d".format(time.first, time.second)),
+                                        modifier = Modifier.size(InputChipDefaults.IconSize)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                if (needReminderTime) {
+                    Text(
+                        text = stringResource(R.string.med_form_need_time),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     OutlinedTextField(
                         value = hour,
-                        onValueChange = { if (it.length <= 2) hour = it },
+                        onValueChange = { if (it.length <= 2) { hour = it; timeFieldsTouched = true } },
                         label = { Text(stringResource(R.string.med_form_hour)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -495,11 +578,23 @@ fun AddEditMedicationScreen(
 
                     OutlinedTextField(
                         value = minute,
-                        onValueChange = { if (it.length <= 2) minute = it },
+                        onValueChange = { if (it.length <= 2) { minute = it; timeFieldsTouched = true } },
                         label = { Text(stringResource(R.string.med_form_minute)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
+                }
+
+                TextButton(
+                    onClick = {
+                        pendingTime?.let {
+                            reminderTimes = ReminderTimes.parse(ReminderTimes.format(reminderTimes + it))
+                            timeFieldsTouched = false
+                        }
+                    },
+                    enabled = pendingTime != null
+                ) {
+                    Text(stringResource(R.string.med_form_add_time))
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -535,6 +630,31 @@ fun AddEditMedicationScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+
+            if (stockEnabled) {
+                SectionCard(title = stringResource(R.string.settings_stock_tracking)) {
+                    OutlinedTextField(
+                        value = stockUnits,
+                        onValueChange = { stockUnits = it },
+                        label = { Text(stringResource(R.string.stock_units_label)) },
+                        isError = stockUnitsInvalid && (showStockErrors || stockUnits.isNotBlank()),
+                        supportingText = if (stockUnitsInvalid) { { Text(stringResource(R.string.stock_invalid)) } } else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = stockThreshold,
+                        onValueChange = { stockThreshold = it },
+                        label = { Text(stringResource(R.string.stock_threshold_label)) },
+                        isError = stockThresholdInvalid,
+                        supportingText = if (stockThresholdInvalid) { { Text(stringResource(R.string.stock_invalid)) } } else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(80.dp))

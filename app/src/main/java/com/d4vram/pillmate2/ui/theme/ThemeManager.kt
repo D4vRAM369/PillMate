@@ -95,6 +95,9 @@ object QuickTakeSettings {
     }
 }
 
+internal fun List<String?>.clearingPrefix(prefix: String): List<String?> =
+    map { id -> id?.takeUnless { it.startsWith(prefix) } }
+
 enum class AppUiStyle(val storageValue: String, @StringRes val titleRes: Int, @StringRes val descriptionRes: Int) {
     Default("default", R.string.ui_style_classic, R.string.ui_style_classic_desc),
     MaterialYou("material_you", R.string.ui_style_material_you, R.string.ui_style_material_you_desc);
@@ -313,6 +316,16 @@ class ThemeManager(private val context: Context) {
             slots[slotIndex] = medicationId
             preferences[QuickTakeSettings.MEDICATION_IDS_KEY] = QuickTakeSettings.run {
                 slots.encodeSlots()
+            }
+        }
+    }
+
+    /** Empties every quick-take slot whose medication id starts with [prefix]. */
+    suspend fun clearQuickTakeSlotsWithPrefix(prefix: String) {
+        context.dataStore.edit { preferences ->
+            val slots = QuickTakeSettings.run { preferences[MEDICATION_IDS_KEY].decodeSlots() }
+            preferences[QuickTakeSettings.MEDICATION_IDS_KEY] = QuickTakeSettings.run {
+                slots.clearingPrefix(prefix).encodeSlots()
             }
         }
     }

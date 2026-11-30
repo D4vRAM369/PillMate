@@ -53,7 +53,10 @@ class BackupSafManager(
 
             // 2. Crear backup ZIP en archivo temporal
             tempZipFile = File(context.cacheDir, "temp_backup_${System.currentTimeMillis()}.zip")
-            BackupZipManager.createBackupZip(context, medications, history, tempZipFile)
+            BackupZipManager.createBackupZip(
+                context, medications, history, tempZipFile,
+                com.d4vram.pillmate2.data.stock.StockStore(context).snapshotOrNull()
+            )
 
             // 3. Copiar el ZIP al URI de destino elegido por el usuario
             context.contentResolver.openOutputStream(targetUri)?.use { outputStream ->
@@ -127,7 +130,10 @@ class BackupSafManager(
 
             // 4. Crear backup ZIP en archivo temporal
             tempZipFile = File(context.cacheDir, "temp_auto_backup_${System.currentTimeMillis()}.zip")
-            BackupZipManager.createBackupZip(context, medications, history, tempZipFile)
+            BackupZipManager.createBackupZip(
+                context, medications, history, tempZipFile,
+                com.d4vram.pillmate2.data.stock.StockStore(context).snapshotOrNull()
+            )
 
             // 5. Crear archivo en la carpeta del usuario
             val fileName = "pillmate_auto_${System.currentTimeMillis()}.zip"

@@ -84,6 +84,9 @@ import com.d4vram.pillmate2.ui.theme.HeaderGradientEnd
 import com.d4vram.pillmate2.ui.theme.HeaderGradientStart
 import com.d4vram.pillmate2.ui.theme.LocalUiStyle
 import com.d4vram.pillmate2.widget.QuickTakeWidget
+import com.d4vram.pillmate2.data.demo.isDemoId
+import com.d4vram.pillmate2.data.demo.removeDemoDataSafely
+import com.d4vram.pillmate2.ui.components.DemoDataChip
 import androidx.glance.appwidget.updateAll
 
 /**
@@ -120,6 +123,7 @@ fun HomeScreen(
     )
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val stock = com.d4vram.pillmate2.ui.components.rememberVisibleStock()
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
     // Aplicar ordenamiento según la configuración del usuario
@@ -147,6 +151,9 @@ fun HomeScreen(
     var selectedHistoryEntry by remember { mutableStateOf<HistoryEntry?>(null) }
 
     val listState = rememberLazyListState()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+
+    val record = com.d4vram.pillmate2.ui.components.rememberDoseRecorder(repository, snackbar)
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -169,6 +176,20 @@ fun HomeScreen(
                 )
             }
 
+            if (allMedications.any { isDemoId(it.id) }) {
+                item {
+                    DemoDataChip(
+                        onRemove = {
+                            scope.launch {
+                                if (removeDemoDataSafely(context.applicationContext, repository, themeManager))
+                                    android.widget.Toast.makeText(context, R.string.demo_removed, android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                }
+            }
+
             item {
                 // Fila de estadísticas - clickeable para ver estadísticas avanzadas
                 // Tarjeta de acceso a estadísticas
@@ -183,12 +204,7 @@ fun HomeScreen(
                     QuickTakeSection(
                         slots = quickTakeSlots,
                         availableMedications = medications,
-                        onQuickTake = { medicationId ->
-                            repository.takeMedication(medicationId, quantity = 1.0, customTimestamp = null)
-                            scope.launch {
-                                QuickTakeWidget().updateAll(context.applicationContext)
-                            }
-                        },
+                        onQuickTake = { medicationId -> record(medicationId, 1.0, null) },
                         onAssignMedication = { slotIndex, medicationId ->
                             scope.launch {
                                 themeManager.setQuickTakeMedication(slotIndex, medicationId)
@@ -240,12 +256,11 @@ fun HomeScreen(
                         medication = medication,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = record,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
-                        modifier = Modifier.padding(horizontal = 24.dp)
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        stock = stock[medication.id]
                     )
                 }
             } else {
@@ -254,9 +269,7 @@ fun HomeScreen(
                         medications = filteredMedications,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = record,
                         onAddMedication = onAddMedication,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
@@ -268,7 +281,8 @@ fun HomeScreen(
                         // Los índices filtrados no corresponden al orden completo del repositorio.
                         dragEnabled = sortMode == SortMode.MANUAL && searchQuery.isBlank(),
                         parentListState = listState,
-                        modifier = Modifier.padding(horizontal = 24.dp)
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        stock = stock
                     )
                 }
             }
@@ -317,6 +331,9 @@ fun HomeScreen(
                 }
             )
         }
+
+        // La barra de navegación ya reserva su hueco (padding del NavHost): abajo del todo basta
+        androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -354,8 +371,9 @@ internal fun HeaderSection(
             FloatingActionButton(
                 onClick = onAddMedication,
                 modifier = Modifier.size(48.dp),
-                containerColor = if (materialYou) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.2f),
-                contentColor = if (materialYou) MaterialTheme.colorScheme.onPrimary else Color.White
+                // Fondo sólido: uno semitransparente dejaba ver la sombra del FAB como un octógono
+                containerColor = if (materialYou) MaterialTheme.colorScheme.primary else Color.White,
+                contentColor = if (materialYou) MaterialTheme.colorScheme.onPrimary else HeaderGradientEnd
             ) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_medication))
             }

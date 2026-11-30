@@ -1,5 +1,6 @@
 package com.d4vram.pillmate2.ui.components
 
+import com.d4vram.pillmate2.notifications.ReminderTimes
 import com.d4vram.pillmate2.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -37,7 +38,8 @@ fun MedicationListItem(
     onEditMedication: (String) -> Unit = {},
     onDeleteMedication: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    busy: Boolean = false
+    busy: Boolean = false,
+    stock: com.d4vram.pillmate2.data.stock.StockItem? = null
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showQuantityDialog by remember { mutableStateOf(false) }
@@ -55,7 +57,11 @@ fun MedicationListItem(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        // Material You: surface ≈ fondo, sin borde la fila no se distingue
+        border = if (com.d4vram.pillmate2.ui.theme.LocalUiStyle.current == com.d4vram.pillmate2.ui.theme.AppUiStyle.MaterialYou) {
+            androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+        } else null
     ) {
         Row(
             modifier = Modifier
@@ -103,7 +109,7 @@ fun MedicationListItem(
                 Text(
                     text = buildString {
                         append(medication.dose)
-                        if (!medication.scheduleTime.isNullOrBlank()) append(" · ${medication.scheduleTime}")
+                        if (!medication.scheduleTime.isNullOrBlank()) append(" · ${ReminderTimes.display(medication.scheduleTime)}")
                         if (typeLabel.isNotBlank()) append(" · $typeLabel")
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -111,6 +117,7 @@ fun MedicationListItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                StockLabel(stock)
             }
 
             // Badge contador si ya se tomó

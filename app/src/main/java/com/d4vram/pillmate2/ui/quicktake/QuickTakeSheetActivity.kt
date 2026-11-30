@@ -65,7 +65,8 @@ class QuickTakeSheetActivity : AppCompatActivity() {
             MedicationRepository(
                 database = database,
                 medicationDao = database.medicationDao(),
-                historyDao = database.historyDao()
+                historyDao = database.historyDao(),
+                stockStore = com.d4vram.pillmate2.data.stock.StockStore(applicationContext)
             )
         }
 

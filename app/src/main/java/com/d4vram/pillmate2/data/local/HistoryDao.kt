@@ -41,6 +41,9 @@ interface HistoryDao {
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("DELETE FROM history WHERE medicationId LIKE :prefix || '%'")
+    suspend fun deleteByMedicationIdPrefix(prefix: String)
+
     @Query("DELETE FROM history")
     suspend fun clear()
 }

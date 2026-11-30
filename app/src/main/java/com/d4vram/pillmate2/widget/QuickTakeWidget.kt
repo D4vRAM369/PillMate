@@ -160,7 +160,8 @@ private object QuickTakeWidgetRepository {
         MedicationRepository(
             database = database,
             medicationDao = database.medicationDao(),
-            historyDao = database.historyDao()
+            historyDao = database.historyDao(),
+            stockStore = com.d4vram.pillmate2.data.stock.StockStore(context)
         ).recordMedicationTaken(medicationId, quantity = 1.0, customTimestamp = null)
     }
 }

@@ -152,6 +152,9 @@
     <string name="med_form_schedule_hint">Configura la hora de toma y la frecuencia</string>
     <string name="med_form_reminders">Activar recordatorios</string>
     <string name="med_form_reminders_hint">Recibir notificación a la hora programada</string>
+    <string name="med_form_add_time">+ Añadir hora</string>
+    <string name="med_form_remove_time">Quitar hora %1$s</string>
+    <string name="med_form_need_time">Añade al menos una hora</string>
     <string name="med_form_hour">Hora</string>
     <string name="med_form_minute">Minuto</string>
     <string name="med_form_days">Días de toma</string>
@@ -228,6 +231,7 @@
     <string name="dose_quantity_invalid">Escribe una cantidad válida</string>
     <string name="dose_sheet_decrease">Reducir cantidad</string>
     <string name="dose_sheet_increase">Aumentar cantidad</string>
+    <string name="dose_sheet_count_decimals">Contar decimales</string>
     <string name="dose_now">Ahora</string>
     <string name="dose_change_datetime">Cambiar fecha y hora</string>
     <string name="dose_future_error">Selecciona una hora que ya haya pasado.</string>
@@ -861,4 +865,29 @@
     <string name="archived_toast_restored">%1$s vuelve a tu lista</string>
     <string name="archived_option_history">Mostrar en Historial</string>
     <string name="archived_option_badge">Mostrar contador en el icono</string>
+    <string name="dose_sheet_change_slot">Cambiar medicamento de esta casilla</string>
+
+    <!-- Modo demo -->
+    <string name="onboarding_demo_eyebrow">Datos de ejemplo</string>
+    <string name="onboarding_demo_title">Lo que vas a ver es simulado</string>
+    <string name="onboarding_demo_body">PillMate empieza con medicamentos de ejemplo para que veas cómo se ve. Quítalos con un toque en el chip de arriba en Inicio, o en Ajustes.</string>
+    <string name="onboarding_demo_title_gone">Los datos de ejemplo ya no están</string>
+    <string name="onboarding_demo_body_gone">Una instalación nueva empieza con medicamentos de ejemplo para ver cómo se ve PillMate. Ahora no tienes ninguno: todo lo que ves es tuyo.</string>
+    <string name="onboarding_start_empty">Empezar sin datos de ejemplo</string>
+    <string name="demo_chip_remove">Quitar datos de ejemplo</string>
+    <string name="demo_removed">Datos de ejemplo quitados</string>
+    <string name="settings_remove_demo_desc">Borra solo los medicamentos de ejemplo y sus tomas</string>
+    <string name="demo_name_ibuprofen">Ibuprofeno</string>
+    <string name="demo_name_paracetamol">Paracetamol</string>
+    <string name="demo_name_omeprazole">Omeprazol</string>
+    <string name="demo_name_loratadine">Loratadina</string>
+    <string name="notif_channel_stock">Stock</string>
+    <string name="stock_low_notification">%1$s: quedan %2$s</string>
+    <string name="settings_stock_tracking">Llevar stock</string>
+    <string name="settings_stock_tracking_desc">Cuenta las unidades que quedan y avisa antes de que se acaben</string>
+    <string name="stock_units_label">Unidades (las mismas que cuentas al registrar)</string>
+    <string name="stock_threshold_label">Avisar cuando queden</string>
+    <string name="stock_left">Quedan %1$s</string>
+    <string name="stock_empty">Sin stock</string>
+    <string name="stock_invalid">Escribe 0 o más</string>
 </resources>

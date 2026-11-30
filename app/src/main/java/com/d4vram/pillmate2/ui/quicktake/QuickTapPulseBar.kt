@@ -26,7 +26,7 @@ internal fun QuickTapPulseBar(
     slots: List<Medication?>,
     busy: Boolean,
     onQuickTake: (Medication) -> Unit,
-    onAdjust: (Medication) -> Unit,
+    onAdjust: (slotIndex: Int, medication: Medication) -> Unit,
     onConfigure: (Int) -> Unit,
     lastTakes: Map<String, LocalDateTime> = emptyMap()
 ) {
@@ -66,7 +66,7 @@ internal fun QuickTapPulseBar(
                             },
                             onLongClick = {
                                 if (medication != null) {
-                                    onAdjust(medication)
+                                    onAdjust(index, medication)
                                 } else {
                                     onConfigure(index)
                                 }
