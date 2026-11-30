@@ -371,8 +371,9 @@ internal fun HeaderSection(
             FloatingActionButton(
                 onClick = onAddMedication,
                 modifier = Modifier.size(48.dp),
-                containerColor = if (materialYou) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.2f),
-                contentColor = if (materialYou) MaterialTheme.colorScheme.onPrimary else Color.White
+                // Fondo sólido: uno semitransparente dejaba ver la sombra del FAB como un octógono
+                containerColor = if (materialYou) MaterialTheme.colorScheme.primary else Color.White,
+                contentColor = if (materialYou) MaterialTheme.colorScheme.onPrimary else HeaderGradientEnd
             ) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_medication))
             }
