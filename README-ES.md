@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  <a href="https://f-droid.org/packages/com.d4vram.pillmate/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-es.png" height="80" alt="Disponible en F-Droid"></a>
+</p>
+
+<p align="center">
   <img src="screenshots/01-home.png" width="23%" alt="Pantalla principal: accesos rápidos y reloj del día">
   <img src="screenshots/02-historial-dia.png" width="23%" alt="Historial de un día con una toma seleccionada en el reloj">
   <img src="screenshots/03-historial-semana.png" width="23%" alt="Historial de una semana: barras por hora">
@@ -42,17 +46,19 @@ Se apoya en tres ideas, y ninguna es negociable:
 2. **Registrar cuesta un toque.** Si apuntar es más lento que no apuntar, nadie apunta.
 3. **Describe, no juzga.** Cuenta lo que hay. No puntúa, no fija objetivos, no aconseja.
 
-> **Estado:** `2.0.0`, primera versión estable. Se usa a diario, pero solo se ha probado en unos pocos dispositivos: si algo falla, abre un *issue*. El APK está en [Releases](https://github.com/D4vRAM369/PillMate/releases/latest); no está en Google Play.
+> **Estado:** `2.1.0`, disponible en [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) y en [Releases](https://github.com/D4vRAM369/PillMate/releases/latest). Se usa a diario, pero solo se ha probado en unos pocos dispositivos: si algo falla, abre un *issue*. No está en Google Play.
 
 ## Qué hace
 
 ### Registrar
 
-- **Un toque.** Cuatro accesos rápidos en la pantalla principal. Pulsación larga para ajustar cantidad u hora. Si te equivocas, *Deshacer*.
+- **Un toque.** Cuatro accesos rápidos en la pantalla principal. Pulsación larga para ajustar cantidad u hora. Si te equivocas, *Deshacer*, en los dos diseños.
 - **Sin abrir la app.** Un widget de escritorio y una notificación persistente con tus medicamentos habituales.
 - **Widget a tu gusto.** Se redimensiona (2×2, una fila o una columna) y se adapta solo. Tres formas, tres densidades y ocho colores.
-- **Medias y cuartas unidades.** La cantidad avanza de 0,25 en 0,25.
+- **Cualquier cantidad.** Escríbela o usa − y +. Avanzan de 0,25 en 0,25 para medias y cuartas, o de 1 en 1 si desmarcas **Contar decimales** (se recuerda por medicamento).
 - **Notas.** De texto en cada toma, y de voz cifradas.
+- **Stock opcional.** Actívalo en Ajustes y la app cuenta las unidades que te quedan: cada toma resta y te avisa cuando quedan pocas.
+- **Recordatorios opcionales,** con varias horas por medicamento si las necesitas.
 - **Archivar.** Los medicamentos que casi no usas salen de Inicio, el widget y los recordatorios sin borrar su historial. Se recuperan desde el icono de archivados en *Meds*.
 
 ### Entender
@@ -64,12 +70,13 @@ Se apoya en tres ideas, y ninguna es negociable:
 
 ### Tus datos
 
-- **Copia de seguridad** completa en ZIP, restaurable. Exportación a **CSV** y a **PDF**.
+- **Copia de seguridad** completa en ZIP (incluye el stock), restaurable. Exportación a **CSV** y a **PDF**.
 - **Bloqueo biométrico** opcional.
 
 ### Y además
 
-- **Introducción interactiva** al abrir la app por primera vez: cuatro páginas que se tocan, no que se leen. Se puede repetir desde Ajustes.
+- **Introducción interactiva** al abrir la app por primera vez: páginas cortas que se tocan, no que se leen. Se puede repetir desde Ajustes.
+- **Datos de ejemplo para curiosear.** Una instalación nueva empieza con medicamentos y tomas de ejemplo, para que las gráficas no salgan vacías. Se quitan con un toque, o se saltan en la introducción.
 - **Dos diseños:** *Ritmo* (el nuevo) y *Clásico*, con tema claro, oscuro y Material You.
 
 ## Privacidad
@@ -94,13 +101,17 @@ PillMate describe lo que registras; **no da consejo médico**. No calcula dosis 
 
 ## Instalar
 
+**Con F-Droid (recomendado):** instálala desde [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/). La app de F-Droid te avisa cuando hay versión nueva.
+
+**O con el APK:**
+
 1. Descarga el APK de la [última versión](https://github.com/D4vRAM369/PillMate/releases/latest).
 2. Ábrelo en el móvil. Android te pedirá permiso para instalar apps desde ese origen (el navegador o el gestor de archivos): acéptalo.
 3. Abre PillMate. La introducción te enseña lo básico en un minuto.
 
 Requiere Android 8.0 o superior.
 
-**Actualizaciones.** La app no tiene internet, así que no puede avisarte de versiones nuevas. Puedes mirar [Releases](https://github.com/D4vRAM369/PillMate/releases) de vez en cuando o usar [Obtainium](https://github.com/ImranR98/Obtainium), que vigila este repositorio por ti. Al actualizar, tus datos se conservan.
+**Actualizaciones.** La app no tiene internet, así que no puede avisarte ella misma de versiones nuevas. F-Droid sí; con el APK, mira [Releases](https://github.com/D4vRAM369/PillMate/releases) de vez en cuando o usa [Obtainium](https://github.com/ImranR98/Obtainium), que vigila este repositorio por ti. F-Droid compila la app desde este código y reparte el mismo APK firmado que Releases, así que puedes actualizar desde cualquiera de los dos. Al actualizar, tus datos se conservan.
 
 **Antes de actualizar o cambiar de móvil**, haz una copia de seguridad en Ajustes → Datos.
 
