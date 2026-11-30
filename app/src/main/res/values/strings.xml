@@ -233,6 +233,7 @@
     <string name="dose_quantity_invalid">Enter a valid amount</string>
     <string name="dose_sheet_decrease">Decrease quantity</string>
     <string name="dose_sheet_increase">Increase quantity</string>
+    <string name="dose_sheet_count_decimals">Count decimals</string>
     <string name="dose_now">Now</string>
     <string name="dose_change_datetime">Change date and time</string>
     <string name="dose_future_error">Pick a time that has already passed.</string>

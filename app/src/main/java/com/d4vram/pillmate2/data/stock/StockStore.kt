@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -29,6 +30,8 @@ class StockStore(context: Context) {
 
     private companion object {
         val ENABLED = booleanPreferencesKey("stock_enabled")
+        // No empieza por "stock_": idsIn() no lo confunde con un medicamento
+        val WHOLE_UNITS = stringSetPreferencesKey("dose_whole_units")
         const val P_THRESHOLD = "stock_threshold_"
         const val P_WARNED = "stock_warned_"
         const val P_SET_AT = "stock_set_at_"
@@ -79,6 +82,16 @@ class StockStore(context: Context) {
         dataStore.edit { it[ENABLED] = value }
     }
 
+    /** Ids with «Contar decimales» unchecked: their ± steps by 1 instead of 0,25. */
+    val wholeUnitIds: Flow<Set<String>> = dataStore.data.map { it[WHOLE_UNITS] ?: emptySet() }
+
+    suspend fun setCountDecimals(medicationId: String, count: Boolean) {
+        dataStore.edit { prefs ->
+            val current = prefs[WHOLE_UNITS] ?: emptySet()
+            prefs[WHOLE_UNITS] = if (count) current - medicationId else current + medicationId
+        }
+    }
+
     val items: Flow<Map<String, StockItem>> = dataStore.data.map { prefs ->
         idsIn(prefs).mapNotNull { id -> readItem(prefs, id)?.let { id to it } }.toMap()
     }
@@ -114,12 +127,16 @@ class StockStore(context: Context) {
     }
 
     suspend fun remove(medicationId: String) {
-        dataStore.edit { removeItem(it, medicationId) }
+        dataStore.edit { prefs ->
+            removeItem(prefs, medicationId)
+            prefs[WHOLE_UNITS] = (prefs[WHOLE_UNITS] ?: emptySet()) - medicationId
+        }
     }
 
     suspend fun removeWithPrefix(prefix: String) {
         dataStore.edit { prefs ->
             idsIn(prefs).filter { it.startsWith(prefix) }.forEach { removeItem(prefs, it) }
+            prefs[WHOLE_UNITS] = (prefs[WHOLE_UNITS] ?: emptySet()).filterNot { it.startsWith(prefix) }.toSet()
         }
     }
 
@@ -134,7 +151,7 @@ class StockStore(context: Context) {
         val items = idsIn(prefs).mapNotNull { id ->
             readItem(prefs, id)?.let { id to StockSnapshotItem(it.units, it.threshold) }
         }.toMap()
-        return StockSnapshot(enabled = prefs[ENABLED] ?: false, items = items)
+        return StockSnapshot(enabled = prefs[ENABLED] ?: false, items = items, wholeUnits = prefs[WHOLE_UNITS] ?: emptySet())
     }
 
     /** Like [snapshot] but never throws: stock is secondary, a backup must not fail because of it. */
@@ -153,6 +170,8 @@ class StockStore(context: Context) {
         dataStore.edit { prefs ->
             idsIn(prefs).forEach { removeItem(prefs, it) }
             prefs[ENABLED] = snapshot?.enabled ?: false
+            // Sin stock.json (CSV o 2.0.2) se conserva la casilla: es preferencia, no dato perdido
+            snapshot?.let { prefs[WHOLE_UNITS] = it.wholeUnits }
             snapshot?.items?.forEach { (id, item) ->
                 writeItem(prefs, id, StockItem(units = item.units, threshold = item.threshold, warned = false, setAtMs = now))
             }

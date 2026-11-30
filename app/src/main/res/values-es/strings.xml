@@ -231,6 +231,7 @@
     <string name="dose_quantity_invalid">Escribe una cantidad válida</string>
     <string name="dose_sheet_decrease">Reducir cantidad</string>
     <string name="dose_sheet_increase">Aumentar cantidad</string>
+    <string name="dose_sheet_count_decimals">Contar decimales</string>
     <string name="dose_now">Ahora</string>
     <string name="dose_change_datetime">Cambiar fecha y hora</string>
     <string name="dose_future_error">Selecciona una hora que ya haya pasado.</string>

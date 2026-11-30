@@ -1,6 +1,7 @@
 package com.d4vram.pillmate2.data.stock
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,4 +19,22 @@ class StockSnapshotTest {
 
     @Test fun filterTo_dropsUnknownIds() =
         assertEquals(emptySet<String>(), snap.filterTo(setOf("b")).items.keys)
+
+    @Test fun wholeUnits_roundTrip() {
+        val s = snap.copy(wholeUnits = setOf("a", "b"))
+        assertEquals(s, StockSnapshotCodec.decode(StockSnapshotCodec.encode(s)))
+    }
+
+    // stock.json de 2.1.0 sin el campo: la casilla queda marcada (0,25) en todos
+    @Test fun wholeUnits_missingField_isEmpty() = assertEquals(
+        emptySet<String>(),
+        StockSnapshotCodec.decode("""{"version":1,"enabled":true,"items":{}}""")!!.wholeUnits
+    )
+
+    @Test fun filterTo_dropsUnknownWholeUnits() =
+        assertEquals(setOf("a"), snap.copy(wholeUnits = setOf("a", "b")).filterTo(setOf("a")).wholeUnits)
+
+    // Solo casillas desmarcadas, sin stock: el ZIP debe llevar stock.json igualmente
+    @Test fun isEmpty_falseWithOnlyWholeUnits() =
+        assertFalse(StockSnapshot(enabled = false, items = emptyMap(), wholeUnits = setOf("a")).isEmpty())
 }

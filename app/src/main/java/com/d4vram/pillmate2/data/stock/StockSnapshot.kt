@@ -8,7 +8,9 @@ import kotlinx.serialization.json.Json
 data class StockSnapshot(
     val version: Int = 1,
     val enabled: Boolean,
-    val items: Map<String, StockSnapshotItem>
+    val items: Map<String, StockSnapshotItem>,
+    /** Medication ids whose ± steps by 1 («Contar decimales» unchecked). Omitted when empty. */
+    val wholeUnits: Set<String> = emptySet()
 )
 
 @Serializable
@@ -30,6 +32,6 @@ object StockSnapshotCodec {
 }
 
 fun StockSnapshot.filterTo(ids: Set<String>): StockSnapshot =
-    copy(items = items.filterKeys { it in ids })
+    copy(items = items.filterKeys { it in ids }, wholeUnits = wholeUnits.filter { it in ids }.toSet())
 
-fun StockSnapshot.isEmpty(): Boolean = !enabled && items.isEmpty()
+fun StockSnapshot.isEmpty(): Boolean = !enabled && items.isEmpty() && wholeUnits.isEmpty()

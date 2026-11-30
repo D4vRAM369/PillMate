@@ -23,7 +23,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.d4vram.pillmate2.model.Medication
+import com.d4vram.pillmate2.data.stock.StockStore
+import com.d4vram.pillmate2.data.stock.runStockSafely
+import androidx.compose.foundation.layout.Row
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -49,6 +55,8 @@ internal fun AstraDoseSheet(
     // semantics { } no es composable: las descripciones se resuelven antes.
     val decreaseLabel = stringResource(R.string.dose_sheet_decrease)
     val increaseLabel = stringResource(R.string.dose_sheet_increase)
+    val (countDecimals, setCountDecimals) = rememberCountDecimals(medication.id)
+    val step = doseStep(countDecimals)
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.dose_sheet_title), style = MaterialTheme.typography.headlineSmall)
@@ -62,10 +70,11 @@ internal fun AstraDoseSheet(
             }
             Text(stringResource(R.string.dose_sheet_units))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                FilledIconButton(onClick = { quantityText = stepQuantity(quantity, -0.25) }, enabled = !busy && (quantity ?: 0.0) > 0.25, modifier = Modifier.size(48.dp).semantics { contentDescription = decreaseLabel }) { Text("−") }
+                FilledIconButton(onClick = { quantityText = stepQuantity(quantity, -step) }, enabled = !busy && (quantity ?: 0.0) > step, modifier = Modifier.size(48.dp).semantics { contentDescription = decreaseLabel }) { Text("−") }
                 DoseQuantityField(quantityText, { quantityText = it }, enabled = !busy, textStyle = MaterialTheme.typography.headlineMedium)
-                FilledIconButton(onClick = { quantityText = stepQuantity(quantity, 0.25) }, enabled = !busy && (quantity ?: 0.0) < 999, modifier = Modifier.size(48.dp).semantics { contentDescription = increaseLabel }) { Text("+") }
+                FilledIconButton(onClick = { quantityText = stepQuantity(quantity, step) }, enabled = !busy && (quantity ?: 0.0) < 999, modifier = Modifier.size(48.dp).semantics { contentDescription = increaseLabel }) { Text("+") }
             }
+            CountDecimalsCheckbox(countDecimals, setCountDecimals, enabled = !busy)
             Text(timestamp?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")) ?: stringResource(R.string.dose_now), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Solo con otra fecha elegida: si ya es «Ahora», el título lo dice y el botón sobra
@@ -95,6 +104,41 @@ internal fun AstraDoseSheet(
             }
             TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
         }
+    }
+}
+
+/** ± step: 0,25 when the medication counts decimals, whole units otherwise. */
+internal fun doseStep(countDecimals: Boolean): Double = if (countDecimals) 0.25 else 1.0
+
+/**
+ * «Contar decimales» of [medicationId], saved per medication in the stock DataStore (and in
+ * stock.json in backups). Default checked, so existing medications keep the 0,25 step.
+ */
+@Composable
+internal fun rememberCountDecimals(medicationId: String): Pair<Boolean, (Boolean) -> Unit> {
+    val context = LocalContext.current
+    val store = remember { StockStore(context) }
+    val wholeUnits by store.wholeUnitIds.collectAsState(initial = emptySet())
+    val scope = rememberCoroutineScope()
+    return (medicationId !in wholeUnits) to { count ->
+        scope.launch {
+            // Preferencia secundaria: si falla el guardado, la hoja sigue funcionando
+            runStockSafely({ android.util.Log.w("DoseSheet", "Count decimals not saved", it) }) {
+                store.setCountDecimals(medicationId, count)
+            }
+        }
+    }
+}
+
+/** Small «Contar decimales» checkbox under the ± row; the whole row is the touch target. */
+@Composable
+internal fun CountDecimalsCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    Row(
+        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(stringResource(R.string.dose_sheet_count_decimals), style = MaterialTheme.typography.bodySmall)
     }
 }
 
