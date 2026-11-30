@@ -56,6 +56,24 @@ suspend fun seedDemoIfNeeded(
     runCatching { QuickTakeWidget().updateAll(context.applicationContext) }
 }
 
+/**
+ * [removeDemoData] for one-tap buttons: a disk/DB failure is logged instead of crashing the app.
+ * Returns false on failure, so the caller skips the «removed» message and the chip stays to retry.
+ */
+suspend fun removeDemoDataSafely(
+    context: Context,
+    repository: MedicationRepository,
+    themeManager: ThemeManager
+): Boolean = try {
+    removeDemoData(context, repository, themeManager)
+    true
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    android.util.Log.e("DemoSeeder", "Demo removal failed", e)
+    false
+}
+
 enum class SeedAction { Skip, Seed, FinishOnly }
 
 /** Decides what the first-run seeding must do, given the flag and the existing medication ids. */

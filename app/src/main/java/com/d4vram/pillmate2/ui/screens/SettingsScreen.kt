@@ -1,7 +1,7 @@
 package com.d4vram.pillmate2.ui.screens
 
 import com.d4vram.pillmate2.data.demo.isDemoId
-import com.d4vram.pillmate2.data.demo.removeDemoData
+import com.d4vram.pillmate2.data.demo.removeDemoDataSafely
 import androidx.compose.ui.res.pluralStringResource
 import com.d4vram.pillmate2.R
 import androidx.compose.ui.res.stringResource
@@ -836,8 +836,8 @@ fun SettingsScreen(
                             icon = Icons.Default.Close,
                             onClick = {
                                 scope.launch {
-                                    removeDemoData(context.applicationContext, repository, themeManager)
-                                    snackbarMessage = context.getString(R.string.demo_removed)
+                                    if (removeDemoDataSafely(context.applicationContext, repository, themeManager))
+                                        snackbarMessage = context.getString(R.string.demo_removed)
                                 }
                             }
                         )

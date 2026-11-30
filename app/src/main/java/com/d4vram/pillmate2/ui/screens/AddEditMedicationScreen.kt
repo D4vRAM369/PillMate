@@ -241,7 +241,10 @@ fun AddEditMedicationScreen(
                                 // UNDISPATCHED + NonCancellable: sobrevive a salir de la pantalla justo después
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     withContext(NonCancellable) {
-                                        stockStore.setStock(medication.id, newUnits, if (newUnits == null) 5.0 else newThreshold)
+                                        // El medicamento ya está guardado: un fallo del stock no debe cerrar la app
+                                        com.d4vram.pillmate2.data.stock.runStockSafely({ android.util.Log.e("AddEditMedication", "Stock not saved", it) }) {
+                                            stockStore.setStock(medication.id, newUnits, if (newUnits == null) 5.0 else newThreshold)
+                                        }
                                     }
                                 }
                             }

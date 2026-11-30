@@ -38,7 +38,7 @@ import com.d4vram.pillmate2.ui.theme.ChipCountPeriod
 import com.d4vram.pillmate2.ui.theme.ThemeManager
 import com.d4vram.pillmate2.widget.QuickTakeWidget
 import com.d4vram.pillmate2.data.demo.isDemoId
-import com.d4vram.pillmate2.data.demo.removeDemoData
+import com.d4vram.pillmate2.data.demo.removeDemoDataSafely
 import com.d4vram.pillmate2.ui.components.DemoDataChip
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -134,8 +134,8 @@ internal fun AstraHomeScreen(
                     if (allMedications.any { isDemoId(it.id) }) {
                         DemoDataChip(onRemove = {
                             scope.launch {
-                                removeDemoData(context, repository, themeManager)
-                                android.widget.Toast.makeText(context, R.string.demo_removed, android.widget.Toast.LENGTH_SHORT).show()
+                                if (removeDemoDataSafely(context, repository, themeManager))
+                                    android.widget.Toast.makeText(context, R.string.demo_removed, android.widget.Toast.LENGTH_SHORT).show()
                             }
                         })
                     }
