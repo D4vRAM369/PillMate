@@ -68,7 +68,11 @@ fun MedicationsScreen(
         }
     }
 
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val record = com.d4vram.pillmate2.ui.components.rememberDoseRecorder(repository, snackbar)
+
     Scaffold(
+        snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
         topBar = {
             Column {
                 TopAppBar(
@@ -178,9 +182,7 @@ fun MedicationsScreen(
                         medication = medication,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = record,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
                         stock = stock[medication.id]
@@ -203,9 +205,7 @@ fun MedicationsScreen(
                         medications = filteredMedications,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = { medicationId, quantity, timestamp ->
-                            repository.takeMedication(medicationId, quantity, timestamp)
-                        },
+                        onTakeMedication = record,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
                         onAddMedication = onAddMedication,

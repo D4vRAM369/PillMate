@@ -153,43 +153,7 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
 
-    // Igual que Ritmo: guarda, refresca el widget y ofrece «Deshacer» sobre esa toma concreta
-    fun record(id: String, quantity: Double, timestamp: java.time.LocalDateTime?) {
-        val appContext = context.applicationContext
-        scope.launch {
-            val entryId = try {
-                repository.recordMedicationTaken(id, quantity, timestamp)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                null
-            }
-            if (entryId == null) {
-                snackbar.showSnackbar(appContext.getString(R.string.dose_error_save))
-                return@launch
-            }
-            launch { runCatching { QuickTakeWidget().updateAll(appContext) } }
-            val result = snackbar.showSnackbar(
-                appContext.getString(R.string.dose_logged),
-                appContext.getString(R.string.action_undo),
-                duration = androidx.compose.material3.SnackbarDuration.Long
-            )
-            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
-                val undone = try {
-                    repository.undoMedicationTaken(entryId)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    snackbar.showSnackbar(appContext.getString(R.string.dose_error_undo))
-                    return@launch
-                }
-                if (undone) {
-                    launch { runCatching { QuickTakeWidget().updateAll(appContext) } }
-                    snackbar.showSnackbar(appContext.getString(R.string.dose_undone))
-                } else snackbar.showSnackbar(appContext.getString(R.string.dose_gone))
-            }
-        }
-    }
+    val record = com.d4vram.pillmate2.ui.components.rememberDoseRecorder(repository, snackbar)
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -292,7 +256,7 @@ fun HomeScreen(
                         medication = medication,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = ::record,
+                        onTakeMedication = record,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
                         modifier = Modifier.padding(horizontal = 24.dp),
@@ -305,7 +269,7 @@ fun HomeScreen(
                         medications = filteredMedications,
                         repository = repository,
                         chipCountPeriod = chipCountPeriod,
-                        onTakeMedication = ::record,
+                        onTakeMedication = record,
                         onAddMedication = onAddMedication,
                         onEditMedication = onEditMedication,
                         onDeleteMedication = onDeleteMedication,
@@ -368,11 +332,8 @@ fun HomeScreen(
             )
         }
 
-        // Encima de la barra de navegación (el Spacer de 100 dp al final de la lista es su hueco)
-        androidx.compose.material3.SnackbarHost(
-            snackbar,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp)
-        )
+        // La barra de navegación ya reserva su hueco (padding del NavHost): abajo del todo basta
+        androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 
