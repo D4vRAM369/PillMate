@@ -1,0 +1,6 @@
+- Stock opcional: actívalo en Ajustes para contar lo que queda y avisar cuando falte.
+- Varias horas de recordatorio por medicamento.
+- Las instalaciones nuevas empiezan con datos de ejemplo, que se quitan con un toque (o se omiten en la última página de la introducción).
+- «Deshacer» tras registrar una toma en el estilo Clásico.
+- Cambiar el medicamento de una casilla de toma rápida ya ocupada en Ritmo.
+- Bordes más claros en las cajas de Material You y otros arreglos.
