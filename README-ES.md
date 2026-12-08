@@ -21,11 +21,25 @@
   <a href="https://f-droid.org/packages/com.d4vram.pillmate/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on-es.png" height="80" alt="Disponible en F-Droid"></a>
 </p>
 
+## Demo
+
+<p align="center">
+  <img src="docs/media/pillmate-demo-es.gif" width="800" alt="Demo de PillMate: registro rápido, reloj de 24 horas, historial semanal y estadísticas avanzadas">
+</p>
+
+<p align="center"><a href="docs/media/pillmate-demo-es.mp4">Abrir el vídeo en MP4</a></p>
+
+## Capturas de pantalla
+
 <p align="center">
   <img src="screenshots/01-home.png" width="23%" alt="Pantalla principal: accesos rápidos y reloj del día">
   <img src="screenshots/02-historial-dia.png" width="23%" alt="Historial de un día con una toma seleccionada en el reloj">
   <img src="screenshots/03-historial-semana.png" width="23%" alt="Historial de una semana: barras por hora">
   <img src="screenshots/04-estadisticas.png" width="23%" alt="Estadísticas: ritmo de 24 horas y datos calculados">
+</p>
+
+<p align="center">
+  <img src="docs/media/pillmate-estadisticas-avanzadas-es.png" width="800" alt="Estadísticas avanzadas: resumen del periodo, cantidad y tomas por día con datos de ejemplo">
 </p>
 
 <p align="center"><sub>Capturas con datos de ejemplo.</sub></p>
