@@ -46,7 +46,7 @@ Three principles guide the app:
 2. **Logging takes one tap.** If logging is slower than skipping it, people will skip it.
 3. **It describes, it does not judge.** It shows what you logged. It does not score adherence, set goals, or give advice.
 
-> Version: 2.1.0, available on [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) soon (the latest version), and in the [Releases](https://github.com/D4vRAM369/PillMate/releases/latest) section. If something goes wrong, open an Issue.
+> Version: 2.1.0, available on [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) and in the [Releases](https://github.com/D4vRAM369/PillMate/releases/latest) section. If something goes wrong, open an Issue.
 > It was not and will not be accepted on Google Play due to restrictions and the mandatory DUNS requirement (i.e., organization and company code). Despite appealing their decision and explaining that it was open-source—with no Internet connection, no trackers, no ads, and no data collection of any kind, they’re very strict when it comes to health tracking apps… Obviously, I’m not going to set up an organization or company just to distribute an open-source app that brings me zero financial benefit; that’s completely absurd.
 >
 > What changed in each version: [Changelog](CHANGELOG.md).
