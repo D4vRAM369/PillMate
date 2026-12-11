@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2">
   <img src="https://img.shields.io/badge/internet-sin%20permiso-0F9D8A" alt="Sin permiso de internet">
   <img src="https://img.shields.io/badge/licencia-GPL--3.0--or--later-blue" alt="Licencia GPL-3.0-or-later">
-  <a href="https://github.com/D4vRAM369/PillMate/releases"><img src="https://img.shields.io/github/downloads/D4vRAM369/PillMate/total?label=Descargas&color=0F9D8A" alt="Descargas"></a>
+  <a href="https://github.com/D4vRAM369/PillMate/releases"><img src="https://img.shields.io/github/downloads/D4vRAM369/PillMate/total?label=Descargas%20GitHub&logo=github&logoColor=white&labelColor=000000&color=ffffff" alt="Descargas GitHub"></a>
 </p>
 
 <p align="center">
