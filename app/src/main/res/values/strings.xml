@@ -891,5 +891,6 @@
     <string name="stock_threshold_label">Warn when this many are left</string>
     <string name="stock_left">%1$s left</string>
     <string name="stock_empty">Out of stock</string>
+    <string name="field_required">Required</string>
     <string name="stock_invalid">Enter 0 or more</string>
 </resources>

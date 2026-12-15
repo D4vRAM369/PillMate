@@ -102,6 +102,9 @@ fun AddEditMedicationScreen(
     var stockThreshold by remember { mutableStateOf("5") }
     var stockLoadedFor by remember { mutableStateOf<String?>(null) }
     var showStockErrors by remember { mutableStateOf(false) }
+    // Nombre y dosis son obligatorios: al pulsar Guardar sin ellos se marcan (issue #6)
+    var showRequiredErrors by remember { mutableStateOf(false) }
+    val formScrollState = rememberScrollState()
     // Lo guardado al abrir: sirve para llamar a setStock solo si algo cambió
     var originalStock by remember { mutableStateOf<com.d4vram.pillmate2.data.stock.StockItem?>(null) }
     val parsedStockUnits = StockMath.parseStockUnits(stockUnits)
@@ -193,6 +196,11 @@ fun AddEditMedicationScreen(
             ExtendedFloatingActionButton(
                 onClick = {
                     if (stockInvalid) showStockErrors = true
+                    if (name.isBlank() || dose.isBlank()) {
+                        showRequiredErrors = true
+                        // Los campos están arriba: subir para que se vea el aviso
+                        scope.launch { formScrollState.animateScrollTo(0) }
+                    }
                     if (name.isNotBlank() && dose.isNotBlank() && !stockInvalid && !needReminderTime) {
                         // Lo que se guarda no depende del idioma: "Tablet" vuelve a ser "Comprimido".
                         val storedType = MedicationType.toStored(type, existingMedication?.type, context::getString)
@@ -302,7 +310,7 @@ fun AddEditMedicationScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(formScrollState),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             SectionCard(
@@ -322,6 +330,8 @@ fun AddEditMedicationScreen(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.med_form_name)) },
+                    isError = showRequiredErrors && name.isBlank(),
+                    supportingText = if (showRequiredErrors && name.isBlank()) { { Text(stringResource(R.string.field_required)) } } else null,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -330,6 +340,8 @@ fun AddEditMedicationScreen(
                     value = dose,
                     onValueChange = { dose = it },
                     label = { Text(stringResource(R.string.med_form_dose)) },
+                    isError = showRequiredErrors && dose.isBlank(),
+                    supportingText = if (showRequiredErrors && dose.isBlank()) { { Text(stringResource(R.string.field_required)) } } else null,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
