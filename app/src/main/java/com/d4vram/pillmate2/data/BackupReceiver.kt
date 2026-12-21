@@ -6,7 +6,6 @@ import android.content.Intent
 import com.d4vram.pillmate2.data.local.PillMateDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class BackupReceiver : BroadcastReceiver() {
@@ -22,16 +21,11 @@ class BackupReceiver : BroadcastReceiver() {
                 )
                 val safManager = BackupSafManager(context.applicationContext, repository)
                 val created = safManager.createAutoBackupToFolder()
-                val preferences = context.backupDataStore.data.first()
-                val enabled = preferences[BackupPreferenceKeys.AUTO_BACKUP_ENABLED] ?: false
-                val intervalHours = preferences[BackupPreferenceKeys.AUTO_BACKUP_INTERVAL_HOURS]
-                    ?: BackupPreferenceKeys.DEFAULT_INTERVAL_HOURS
-                if (enabled) {
-                    BackupScheduler.scheduleNext(context.applicationContext, intervalHours)
-                }
-                if (!created && !enabled) {
-                    BackupScheduler.cancel(context.applicationContext)
-                }
+                // Si no tocaba aún (alarma adelantada), refresh() la pone en su hora;
+                // si tocaba y falló (carpeta sin permiso…), reintenta tras un intervalo.
+                val failed = !created && BackupManager(context.applicationContext, repository)
+                    .shouldCreateAutomaticBackup()
+                BackupScheduler.refresh(context.applicationContext, retryAfterFailure = failed)
             } finally {
                 pendingResult.finish()
             }
