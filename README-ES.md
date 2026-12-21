@@ -61,7 +61,7 @@ Se apoya en tres ideas, y ninguna es negociable:
 2. **Registrar cuesta un toque.** Si apuntar es más lento que no apuntar, nadie apunta.
 3. **Describe, no juzga.** Cuenta lo que hay. No puntúa, no fija objetivos, no aconseja.
 
-> **Estado:** `2.1.1`, disponible en [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) y en [Releases](https://github.com/D4vRAM369/PillMate/releases/latest). Si algo falla, abre un *issue*.
+> **Estado:** `2.1.1`, disponible en [Releases](https://github.com/D4vRAM369/PillMate/releases/latest). Llegará a [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) en unos días (allí sigue la 2.1.0 hasta entonces). Si algo falla, abre un *issue*.
 >
 > Qué cambió en cada versión: [historial de cambios](CHANGELOG-ES.md).
 
