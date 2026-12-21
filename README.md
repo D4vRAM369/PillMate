@@ -15,17 +15,32 @@
   <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2">
   <img src="https://img.shields.io/badge/internet-no%20permission-0F9D8A" alt="No internet permission">
   <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="GPL-3.0-or-later license">
+  <a href="https://github.com/D4vRAM369/PillMate/releases"><img src="https://img.shields.io/github/downloads/D4vRAM369/PillMate/total?label=GitHub%20Downloads&logo=github&logoColor=white&labelColor=000000&color=ffffff" alt="GitHub Downloads"></a>
 </p>
 
 <p align="center">
   <a href="https://f-droid.org/packages/com.d4vram.pillmate/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" height="80" alt="Get it on F-Droid"></a>
 </p>
 
+## Demo
+
+<p align="center">
+  <img src="docs/media/pillmate-demo-en.gif" width="800" alt="PillMate demo: quick logging, 24-hour clock, weekly history, and advanced statistics">
+</p>
+
+<p align="center"><a href="docs/media/pillmate-demo-en.mp4">Open the MP4 video</a></p>
+
+## Screenshots
+
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-home.png" width="23%" alt="Home screen with quick access and the daily clock">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-historial-dia.png" width="23%" alt="History for one day: each dose is a dot on the 24-hour clock">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-historial-semana.png" width="23%" alt="History for the last 7 days: bars by hour">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04-estadisticas.png" width="23%" alt="Statistics with the 24-hour rhythm and calculated insights">
+</p>
+
+<p align="center">
+  <img src="docs/media/pillmate-estadisticas-avanzadas-en.png" width="800" alt="Advanced statistics: period summary, daily amounts and dose counts with sample data; screenshots in Spanish">
 </p>
 
 <p align="center"><sub>Screenshots use sample data.</sub></p>
@@ -46,7 +61,7 @@ Three principles guide the app:
 2. **Logging takes one tap.** If logging is slower than skipping it, people will skip it.
 3. **It describes, it does not judge.** It shows what you logged. It does not score adherence, set goals, or give advice.
 
-> Version: 2.1.0, available on [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) soon (the latest version), and in the [Releases](https://github.com/D4vRAM369/PillMate/releases/latest) section. If something goes wrong, open an Issue.
+> Version: 2.1.0, available on [F-Droid](https://f-droid.org/packages/com.d4vram.pillmate/) and in the [Releases](https://github.com/D4vRAM369/PillMate/releases/latest) section. If something goes wrong, open an Issue.
 > It was not and will not be accepted on Google Play due to restrictions and the mandatory DUNS requirement (i.e., organization and company code). Despite appealing their decision and explaining that it was open-source—with no Internet connection, no trackers, no ads, and no data collection of any kind, they’re very strict when it comes to health tracking apps… Obviously, I’m not going to set up an organization or company just to distribute an open-source app that brings me zero financial benefit; that’s completely absurd.
 >
 > What changed in each version: [Changelog](CHANGELOG.md).
