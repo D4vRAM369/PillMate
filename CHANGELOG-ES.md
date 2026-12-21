@@ -4,6 +4,11 @@
 
 Todas las versiones publicadas de PillMate. Notas completas y APK en [Releases](https://github.com/D4vRAM369/PillMate/releases).
 
+## [2.1.1](https://github.com/D4vRAM369/PillMate/releases/tag/v2.1.1) — 2026-12-21
+
+- El auto-backup vuelve a funcionar: abrir la app ya no lo aplaza, y si tocaba hacerlo se hace en un minuto.
+- Guardar un medicamento sin Nombre o Dosis marca el campo como obligatorio en vez de no hacer nada.
+
 ## [2.1.0](https://github.com/D4vRAM369/PillMate/releases/tag/v2.1.0) — 2026-11-30
 
 - Stock opcional: actívalo en Ajustes para contar lo que queda y avisar cuando falte.

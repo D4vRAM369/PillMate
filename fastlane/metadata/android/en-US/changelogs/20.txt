@@ -1,0 +1,2 @@
+- Automatic backup works again: opening the app no longer postpones it, and an overdue backup runs within a minute.
+- Saving a medication with an empty Name or Dose now marks the field as required instead of doing nothing.

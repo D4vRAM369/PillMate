@@ -1,0 +1,2 @@
+- El auto-backup vuelve a funcionar: abrir la app ya no lo aplaza, y si tocaba hacerlo se hace en un minuto.
+- Guardar un medicamento sin Nombre o Dosis marca el campo como obligatorio en vez de no hacer nada.

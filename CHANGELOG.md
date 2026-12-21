@@ -4,6 +4,11 @@ English · [Español](CHANGELOG-ES.md)
 
 Every published version of PillMate. Full notes and APKs are in [Releases](https://github.com/D4vRAM369/PillMate/releases).
 
+## [2.1.1](https://github.com/D4vRAM369/PillMate/releases/tag/v2.1.1) — 2026-12-21
+
+- Automatic backup works again: opening the app no longer postpones it, and an overdue backup runs within a minute.
+- Saving a medication with an empty Name or Dose now marks the field as required instead of doing nothing.
+
 ## [2.1.0](https://github.com/D4vRAM369/PillMate/releases/tag/v2.1.0) — 2026-11-30
 
 - Optional stock: turn it on in Settings to count units left and get a low-stock notice.
